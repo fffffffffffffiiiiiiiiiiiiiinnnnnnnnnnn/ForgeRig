@@ -57,6 +57,7 @@ void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
     delay.setDelay((float) (sampleRate * 0.32));
     delay.reset();
 
+    reverb.prepare(spec);
     reverb.reset();
     dryBuffer.setSize(getTotalNumOutputChannels(), samplesPerBlock);
     envelope = 0.0f;
@@ -120,15 +121,18 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         }
     }
 
-    if (reverbAmt > 0.001f) {
-        juce::dsp::Reverb::Parameters rp;
-        rp.roomSize = 0.35f + reverbAmt * 0.55f;
-        rp.damping = 0.45f;
-        rp.wetLevel = reverbAmt * 0.55f;
-        rp.dryLevel = 1.0f - reverbAmt * 0.25f;
-        rp.width = 1.0f;
-        rp.freezeMode = 0.0f;
-        reverb.setParameters(rp);
+if (reverbAmt > 0.001f) {
+    juce::dsp::Reverb::Parameters rp;
+    rp.roomSize = 0.35f + reverbAmt * 0.55f;
+    rp.damping = 0.45f;
+    rp.wetLevel = reverbAmt * 0.55f;
+    rp.dryLevel = 1.0f - reverbAmt * 0.25f;
+    rp.width = 1.0f;
+    rp.freezeMode = 0.0f;
+    reverb.setParameters(rp);
+    reverb.process(context);
+}
+
 
         if (channels >= 2)
             reverb.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), samples);
