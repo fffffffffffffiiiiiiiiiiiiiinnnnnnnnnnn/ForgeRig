@@ -23,6 +23,9 @@ target_sources(ForgeRig PRIVATE
     Source/PluginEditor.cpp
     Source/PluginEditor.h)
 
+juce_generate_juce_header(ForgeRig)
+
+
 target_compile_features(ForgeRig PRIVATE cxx_std_17)
 target_compile_definitions(ForgeRig PUBLIC
     JUCE_WEB_BROWSER=0
