@@ -1,0 +1,36 @@
+name: Build ForgeRig (macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install CMake and Ninja
+        run: brew install cmake ninja
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Package plugin formats
+        run: |
+          mkdir -p package
+          cp -R build/ForgeRig_artefacts/Release/AU/ForgeRig.component package/
+          cp -R build/ForgeRig_artefacts/Release/VST3/ForgeRig.vst3 package/
+          cd package
+          zip -r ../ForgeRig-macOS.zip .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeRig-macOS
+          path: ForgeRig-macOS.zip
