@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <cmath>
 
 ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createParameterLayout() {
     APVTS::ParameterLayout p;
@@ -12,11 +13,11 @@ ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createPar
     add("BASS", "Bass", 0.0f, 10.0f, 5.0f);
     add("MID", "Mid", 0.0f, 10.0f, 5.0f);
     add("TREBLE", "Treble", 0.0f, 10.0f, 5.5f);
-    add("LEVEL", "Level", 0.0f, 1.0f, 0.65f);
-    add("GATE", "Gate", 0.0f, 1.0f, 0.08f);
+    add("LEVEL", "Level", 0.0f, 1.0f, 0.75f);
+    add("GATE", "Gate", 0.0f, 1.0f, 0.0f);
     add("CHORUS", "Chorus", 0.0f, 1.0f, 0.0f);
     add("DELAY", "Delay", 0.0f, 1.0f, 0.0f);
-    add("REVERB", "Reverb", 0.0f, 1.0f, 0.7f);
+    add("REVERB", "Reverb", 0.0f, 1.0f, 0.0f);
     add("MIX", "Wet", 0.0f, 1.0f, 1.0f);
     return p;
 }
@@ -39,13 +40,16 @@ bool ForgeRigAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) 
     return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
 }
 
-
 void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) samplesPerBlock, (juce::uint32) getTotalNumOutputChannels() };
+    const double safeRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+    const juce::uint32 safeBlock = (juce::uint32) juce::jmax(1, samplesPerBlock);
+    const juce::uint32 numCh = (juce::uint32) juce::jmax(1, getTotalNumOutputChannels());
+
+    juce::dsp::ProcessSpec spec { safeRate, safeBlock, numCh };
     lowCut.prepare(spec);
     highCut.prepare(spec);
-    lowCut.state = juce::dsp::IIR::Coefficients<float>::makeHighPass(sampleRate, 75.0f);
-    highCut.state = juce::dsp::IIR::Coefficients<float>::makeLowPass(sampleRate, 10500.0f);
+    lowCut.state = juce::dsp::IIR::Coefficients<float>::makeHighPass(safeRate, 75.0f);
+    highCut.state = juce::dsp::IIR::Coefficients<float>::makeLowPass(safeRate, 10500.0f);
 
     chorus.prepare(spec);
     chorus.setRate(0.25f);
@@ -56,28 +60,32 @@ void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
     chorus.reset();
 
     delay.prepare(spec);
-    delay.setMaximumDelayInSamples((int) (sampleRate * 1.5));
-    delay.setDelay((float) (sampleRate * 0.32));
+    delay.setMaximumDelayInSamples((int) (safeRate * 1.5));
+    delay.setDelay((float) (safeRate * 0.32));
     delay.reset();
 
     reverb.prepare(spec);
     reverb.reset();
-    dryBuffer.setSize(getTotalNumOutputChannels(), samplesPerBlock);
+    dryBuffer.setSize((int) numCh, (int) safeBlock * 4);
     envelope = 0.0f;
 }
 
 void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
+    const int numIn = getTotalNumInputChannels();
     const int channels = getTotalNumOutputChannels();
     const int samples = buffer.getNumSamples();
-    
-if (getTotalNumInputChannels() == 1 && channels == 2)
-    buffer.copyFrom(1, 0, buffer, 0, 0, samples);
-else
-    for (int ch = getTotalNumInputChannels(); ch < channels; ++ch)
-        buffer.clear(ch, 0, samples);
 
+    if (channels <= 0 || samples <= 0)
+        return;
 
+    if (numIn == 1 && channels == 2)
+        buffer.copyFrom(1, 0, buffer, 0, 0, samples);
+    else
+        for (int ch = numIn; ch < channels; ++ch)
+            buffer.clear(ch, 0, samples);
+
+    dryBuffer.setSize(channels, samples, false, false, true);
     dryBuffer.makeCopyOf(buffer, true);
 
     const float drive = read("GAIN");
@@ -88,6 +96,7 @@ else
 
     const float gateThreshold = gate * 0.035f;
     const float driveAmount = 1.0f + drive * 0.55f;
+    const float tanhNorm = std::tanh(driveAmount);
     const float bassGain = juce::Decibels::decibelsToGain((bass - 5.0f) * 1.25f);
     const float midGain = juce::Decibels::decibelsToGain((mid - 5.0f) * 0.75f);
     const float trebleGain = juce::Decibels::decibelsToGain((treble - 5.0f) * 1.0f);
@@ -103,7 +112,7 @@ else
         for (int ch = 0; ch < channels; ++ch) {
             float x = buffer.getSample(ch, n) * gateGain;
             x *= 1.0f + drive * 1.25f;
-            x = std::tanh(x * driveAmount) / std::tanh(driveAmount);
+            x = (tanhNorm > 0.0001f) ? (std::tanh(x * driveAmount) / tanhNorm) : x;
             x *= bassGain * midGain * trebleGain;
             buffer.setSample(ch, n, juce::jlimit(-1.0f, 1.0f, x) * level);
         }
@@ -119,12 +128,15 @@ else
         chorus.process(context);
     }
 
-    for (int n = 0; n < samples; ++n) {
-        for (int ch = 0; ch < channels; ++ch) {
-            const float in = buffer.getSample(ch, n);
-            const float echo = delay.popSample(ch);
-            delay.pushSample(ch, in + echo * 0.28f);
-            buffer.setSample(ch, n, in + echo * delayAmt * 0.55f);
+    if (delayAmt > 0.001f) {
+        for (int n = 0; n < samples; ++n) {
+            for (int ch = 0; ch < channels; ++ch) {
+                const float in = buffer.getSample(ch, n);
+                const float echo = delay.popSample(ch);
+                const float safeEcho = std::isfinite(echo) ? echo : 0.0f;
+                delay.pushSample(ch, in + safeEcho * 0.28f);
+                buffer.setSample(ch, n, in + safeEcho * delayAmt * 0.55f);
+            }
         }
     }
 
@@ -144,7 +156,10 @@ else
         for (int n = 0; n < samples; ++n) {
             const float dry = dryBuffer.getSample(ch, n);
             const float processed = buffer.getSample(ch, n);
-            buffer.setSample(ch, n, dry * (1.0f - wet) + processed * wet);
+            float out = dry * (1.0f - wet) + processed * wet;
+            if (! std::isfinite(out))
+                out = dry;
+            buffer.setSample(ch, n, juce::jlimit(-1.0f, 1.0f, out));
         }
     }
 }
