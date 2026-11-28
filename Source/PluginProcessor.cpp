@@ -9,15 +9,15 @@ ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createPar
             juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float>(min, max), def));
     };
 
-    add("GAIN", "Drive", 0.0f, 10.0f, 4.0f);
+    add("GAIN", "Drive", 0.0f, 10.0f, 5.0f);
     add("BASS", "Bass", 0.0f, 10.0f, 5.0f);
     add("MID", "Mid", 0.0f, 10.0f, 5.0f);
     add("TREBLE", "Treble", 0.0f, 10.0f, 5.5f);
-    add("LEVEL", "Level", 0.0f, 1.0f, 0.75f);
+    add("LEVEL", "Level", 0.0f, 1.0f, 0.8f);
     add("GATE", "Gate", 0.0f, 1.0f, 0.0f);
     add("CHORUS", "Chorus", 0.0f, 1.0f, 0.0f);
     add("DELAY", "Delay", 0.0f, 1.0f, 0.0f);
-    add("REVERB", "Reverb", 0.0f, 1.0f, 0.0f);
+    add("REVERB", "Reverb", 0.0f, 1.0f, 0.15f);
     add("MIX", "Wet", 0.0f, 1.0f, 1.0f);
     return p;
 }
@@ -40,66 +40,63 @@ bool ForgeRigAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) 
     return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
 }
 
-void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
-    const double safeRate = sampleRate > 0.0 ? sampleRate : 44100.0;
-    const juce::uint32 safeBlock = (juce::uint32) juce::jmax(1, samplesPerBlock);
-    const juce::uint32 numCh = (juce::uint32) juce::jmax(1, getTotalNumOutputChannels());
-
-    juce::dsp::ProcessSpec spec { safeRate, safeBlock, numCh };
-    lowCut.prepare(spec);
-    highCut.prepare(spec);
-    lowCut.state = juce::dsp::IIR::Coefficients<float>::makeHighPass(safeRate, 75.0f);
-    highCut.state = juce::dsp::IIR::Coefficients<float>::makeLowPass(safeRate, 10500.0f);
-
-    chorus.prepare(spec);
-    chorus.setRate(0.25f);
-    chorus.setDepth(0.22f);
-    chorus.setCentreDelay(7.0f);
-    chorus.setFeedback(0.08f);
-    chorus.setMix(1.0f);
-    chorus.reset();
-
-    delay.prepare(spec);
-    delay.setMaximumDelayInSamples((int) (safeRate * 1.5));
-    delay.setDelay((float) (safeRate * 0.32));
-    delay.reset();
-
-    reverb.prepare(spec);
-    reverb.reset();
-    dryBuffer.setSize((int) numCh, (int) safeBlock * 4);
+void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int) {
+    currentSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
+    const size_t maxDelaySamples = (size_t) (currentSampleRate * 2.0);
+    for (int ch = 0; ch < 2; ++ch) {
+        delayBuf[ch].assign(maxDelaySamples, 0.0f);
+        hpState[ch] = 0.0f;
+        lpState[ch] = 0.0f;
+        lowBand[ch] = 0.0f;
+        highBand[ch] = 0.0f;
+    }
+    delayWritePos = 0;
+    chorusPhase = 0.0f;
     envelope = 0.0f;
+
+    reverb.setSampleRate(currentSampleRate);
+    reverb.reset();
 }
 
 void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
-    const int numIn = getTotalNumInputChannels();
-    const int channels = getTotalNumOutputChannels();
+    const int channels = juce::jmin(2, buffer.getNumChannels());
     const int samples = buffer.getNumSamples();
 
     if (channels <= 0 || samples <= 0)
         return;
 
-    if (numIn == 1 && channels == 2)
+    // Duplicate mono input to right channel if running mono-to-stereo
+    if (channels == 2 && buffer.getMagnitude(1, 0, samples) == 0.0f && buffer.getMagnitude(0, 0, samples) > 0.0f)
         buffer.copyFrom(1, 0, buffer, 0, 0, samples);
-    else
-        for (int ch = numIn; ch < channels; ++ch)
-            buffer.clear(ch, 0, samples);
-
-    dryBuffer.setSize(channels, samples, false, false, true);
-    dryBuffer.makeCopyOf(buffer, true);
 
     const float drive = read("GAIN");
-    const float bass = read("BASS"), mid = read("MID"), treble = read("TREBLE");
-    const float level = read("LEVEL"), gate = read("GATE");
-    const float chorusAmt = read("CHORUS"), delayAmt = read("DELAY");
-    const float reverbAmt = read("REVERB"), wet = read("MIX");
+    const float bass = read("BASS");
+    const float mid = read("MID");
+    const float treble = read("TREBLE");
+    const float level = read("LEVEL");
+    const float gate = read("GATE");
+    const float chorusAmt = read("CHORUS");
+    const float delayAmt = read("DELAY");
+    const float reverbAmt = read("REVERB");
+    const float wet = read("MIX");
 
-    const float gateThreshold = gate * 0.035f;
-    const float driveAmount = 1.0f + drive * 0.55f;
-    const float tanhNorm = std::tanh(driveAmount);
-    const float bassGain = juce::Decibels::decibelsToGain((bass - 5.0f) * 1.25f);
-    const float midGain = juce::Decibels::decibelsToGain((mid - 5.0f) * 0.75f);
-    const float trebleGain = juce::Decibels::decibelsToGain((treble - 5.0f) * 1.0f);
+    const float gateThreshold = gate * 0.03f;
+    const float driveGain = 1.0f + drive * 2.5f;
+    const float driveNorm = std::tanh(driveGain);
+
+    const float bassMult = juce::Decibels::decibelsToGain((bass - 5.0f) * 2.0f);
+    const float midMult = juce::Decibels::decibelsToGain((mid - 5.0f) * 1.5f);
+    const float trebleMult = juce::Decibels::decibelsToGain((treble - 5.0f) * 2.0f);
+
+    const float hpAlpha = 75.0f / (float) currentSampleRate;
+    const float lpAlpha = 8500.0f / (float) currentSampleRate;
+    const float lowSplit = 250.0f / (float) currentSampleRate;
+    const float highSplit = 2500.0f / (float) currentSampleRate;
+
+    const int delayLen = (int) delayBuf[0].size();
+    const int delayOffset = juce::jlimit(1, juce::jmax(1, delayLen - 1), (int) (currentSampleRate * 0.32));
+    const float lfoInc = (2.0f * 3.14159265f * 0.8f) / (float) currentSampleRate;
 
     for (int n = 0; n < samples; ++n) {
         float peak = 0.0f;
@@ -107,60 +104,73 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             peak = juce::jmax(peak, std::abs(buffer.getSample(ch, n)));
 
         envelope = 0.995f * envelope + 0.005f * peak;
-        const float gateGain = (gateThreshold > 0.0001f && envelope < gateThreshold) ? 0.12f : 1.0f;
+        const float gateGain = (gateThreshold > 0.0001f && envelope < gateThreshold) ? 0.05f : 1.0f;
+
+        chorusPhase += lfoInc;
+        if (chorusPhase > 6.2831853f)
+            chorusPhase -= 6.2831853f;
+        const int chorusOffset = (int) (currentSampleRate * (0.012f + 0.005f * std::sin(chorusPhase)));
 
         for (int ch = 0; ch < channels; ++ch) {
-            float x = buffer.getSample(ch, n) * gateGain;
-            x *= 1.0f + drive * 1.25f;
-            x = (tanhNorm > 0.0001f) ? (std::tanh(x * driveAmount) / tanhNorm) : x;
-            x *= bassGain * midGain * trebleGain;
-            buffer.setSample(ch, n, juce::jlimit(-1.0f, 1.0f, x) * level);
-        }
-    }
+            const float dry = buffer.getSample(ch, n);
+            float x = dry * gateGain;
 
-    auto block = juce::dsp::AudioBlock<float>(buffer);
-    auto context = juce::dsp::ProcessContextReplacing<float>(block);
-    lowCut.process(context);
-    highCut.process(context);
+            // Amp overdrive stage
+            x = (driveNorm > 0.0001f) ? (std::tanh(x * driveGain) / driveNorm) : x;
 
-    if (chorusAmt > 0.001f) {
-        chorus.setMix(chorusAmt);
-        chorus.process(context);
-    }
+            // 3-band tone stack
+            lowBand[ch] += lowSplit * (x - lowBand[ch]);
+            highBand[ch] += highSplit * (x - highBand[ch]);
+            const float lows = lowBand[ch];
+            const float highs = x - highBand[ch];
+            const float mids = x - lows - highs;
+            x = lows * bassMult + mids * midMult + highs * trebleMult;
 
-    if (delayAmt > 0.001f) {
-        for (int n = 0; n < samples; ++n) {
-            for (int ch = 0; ch < channels; ++ch) {
-                const float in = buffer.getSample(ch, n);
-                const float echo = delay.popSample(ch);
-                const float safeEcho = std::isfinite(echo) ? echo : 0.0f;
-                delay.pushSample(ch, in + safeEcho * 0.28f);
-                buffer.setSample(ch, n, in + safeEcho * delayAmt * 0.55f);
+            // Cabinet high-pass & low-pass
+            hpState[ch] += hpAlpha * (x - hpState[ch]);
+            x = x - hpState[ch];
+            lpState[ch] += lpAlpha * (x - lpState[ch]);
+            x = lpState[ch];
+
+            // Ring-buffer chorus & delay
+            if (delayLen > 0) {
+                int cRead = delayWritePos - juce::jlimit(1, delayLen - 1, chorusOffset);
+                if (cRead < 0) cRead += delayLen;
+                const float chorusTap = delayBuf[ch][(size_t) cRead];
+                x = x * (1.0f - chorusAmt * 0.4f) + chorusTap * (chorusAmt * 0.5f);
+
+                int dRead = delayWritePos - delayOffset;
+                if (dRead < 0) dRead += delayLen;
+                const float echo = delayBuf[ch][(size_t) dRead];
+                delayBuf[ch][(size_t) delayWritePos] = x + echo * 0.35f;
+                x += echo * delayAmt * 0.5f;
             }
+
+            x = juce::jlimit(-1.0f, 1.0f, x) * level;
+            float out = dry * (1.0f - wet) + x * wet;
+            if (! std::isfinite(out))
+                out = dry;
+            buffer.setSample(ch, n, out);
         }
+
+        if (delayLen > 0)
+            delayWritePos = (delayWritePos + 1) % delayLen;
     }
 
     if (reverbAmt > 0.001f) {
-        juce::dsp::Reverb::Parameters rp;
-        rp.roomSize = 0.35f + reverbAmt * 0.55f;
+        juce::Reverb::Parameters rp;
+        rp.roomSize = 0.4f + reverbAmt * 0.5f;
         rp.damping = 0.45f;
-        rp.wetLevel = reverbAmt * 0.55f;
-        rp.dryLevel = 1.0f - reverbAmt * 0.25f;
+        rp.wetLevel = reverbAmt * 0.5f * wet;
+        rp.dryLevel = 1.0f - reverbAmt * 0.2f * wet;
         rp.width = 1.0f;
         rp.freezeMode = 0.0f;
         reverb.setParameters(rp);
-        reverb.process(context);
-    }
 
-    for (int ch = 0; ch < channels; ++ch) {
-        for (int n = 0; n < samples; ++n) {
-            const float dry = dryBuffer.getSample(ch, n);
-            const float processed = buffer.getSample(ch, n);
-            float out = dry * (1.0f - wet) + processed * wet;
-            if (! std::isfinite(out))
-                out = dry;
-            buffer.setSample(ch, n, juce::jlimit(-1.0f, 1.0f, out));
-        }
+        if (channels == 2)
+            reverb.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), samples);
+        else
+            reverb.processMono(buffer.getWritePointer(0), samples);
     }
 }
 
