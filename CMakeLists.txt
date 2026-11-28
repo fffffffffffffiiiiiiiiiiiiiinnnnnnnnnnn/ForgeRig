@@ -6,6 +6,7 @@ FetchContent_Declare(JUCE
     GIT_REPOSITORY https://github.com
     GIT_TAG 8.0.6
     GIT_SHALLOW TRUE)
+
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(ForgeRig
