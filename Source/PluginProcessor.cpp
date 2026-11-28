@@ -16,7 +16,7 @@ ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createPar
     add("GATE", "Gate", 0.0f, 1.0f, 0.08f);
     add("CHORUS", "Chorus", 0.0f, 1.0f, 0.0f);
     add("DELAY", "Delay", 0.0f, 1.0f, 0.0f);
-    add("REVERB", "Reverb", 0.0f, 1.0f, 0.12f);
+    add("REVERB", "Reverb", 0.0f, 1.0f, 0.7f);
     add("MIX", "Wet", 0.0f, 1.0f, 1.0f);
     return p;
 }
