@@ -34,8 +34,11 @@ float ForgeRigAudioProcessor::read(const juce::String& id) const {
 bool ForgeRigAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
     const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
-    return (in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo()) && in == out;
+    if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo())
+        return false;
+    return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
 }
+
 
 void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
     juce::dsp::ProcessSpec spec { sampleRate, (juce::uint32) samplesPerBlock, (juce::uint32) getTotalNumOutputChannels() };
@@ -67,9 +70,13 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     juce::ScopedNoDenormals noDenormals;
     const int channels = getTotalNumOutputChannels();
     const int samples = buffer.getNumSamples();
-
+    
+if (getTotalNumInputChannels() == 1 && channels == 2)
+    buffer.copyFrom(1, 0, buffer, 0, 0, samples);
+else
     for (int ch = getTotalNumInputChannels(); ch < channels; ++ch)
         buffer.clear(ch, 0, samples);
+
 
     dryBuffer.makeCopyOf(buffer, true);
 
