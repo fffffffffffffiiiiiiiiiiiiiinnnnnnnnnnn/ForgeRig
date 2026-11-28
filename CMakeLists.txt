@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
 project(ForgeRig VERSION 0.1.0)
 
-include(FetchContent)
-FetchContent_Declare(JUCE
-    URL https://github.com
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_MakeAvailable(JUCE)
+cmake_minimum_required(VERSION 3.22)
+project(ForgeRig VERSION 0.1.0)
+
+add_subdirectory(JUCE)
+
+juce_add_plugin(ForgeRig
 
 juce_add_plugin(ForgeRig
     COMPANY_NAME "Forge Audio"
