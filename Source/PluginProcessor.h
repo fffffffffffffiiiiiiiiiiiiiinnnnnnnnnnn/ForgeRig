@@ -1,5 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
+#include <vector>
 
 class ForgeRigAudioProcessor : public juce::AudioProcessor {
 public:
@@ -33,16 +34,24 @@ public:
     APVTS parameters;
 
 private:
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> lowCut, highCut;
-    juce::dsp::Chorus<float> chorus;
-    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> delay { 96000 };
-    juce::dsp::Reverb reverb;
-    juce::AudioBuffer<float> dryBuffer;
+    double currentSampleRate = 44100.0;
     float envelope = 0.0f;
+
+    // Simple per-channel filter states (L & R)
+    float hpState[2] = { 0.0f, 0.0f };
+    float lpState[2] = { 0.0f, 0.0f };
+    float lowBand[2] = { 0.0f, 0.0f };
+    float highBand[2] = { 0.0f, 0.0f };
+
+    // Simple rock-solid ring buffer delay & chorus
+    std::vector<float> delayBuf[2];
+    int delayWritePos = 0;
+    float chorusPhase = 0.0f;
+
+    juce::Reverb reverb;
 
     static APVTS::ParameterLayout createParameterLayout();
     float read(const juce::String& id) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ForgeRigAudioProcessor)
 };
-
