@@ -46,7 +46,7 @@ private:
     void selectAmpModel(int index);
     AmpTheme getThemeForModel(int index) const;
 
-    ForgeRigAudioProcessor& processor;
+    ForgeRigAudioProcessor& audioprocessor;
     ForgeLookAndFeel forgeLookAndFeel;
 
     int currentAmpIndex = 1;
