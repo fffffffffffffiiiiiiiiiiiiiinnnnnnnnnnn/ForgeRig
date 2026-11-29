@@ -159,7 +159,7 @@ AmpTheme ForgeRigAudioProcessorEditor::getThemeForModel(int index) const {
 }
 
 ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcessor& p)
-    : AudioProcessorEditor(&p), processor(p) {
+    : AudioProcessorEditor(&p), audioprocessor(p) {
     setLookAndFeel(&forgeLookAndFeel);
     setSize(860, 495);
 
@@ -182,7 +182,7 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     boostButton.setButtonText("HI-GAIN BOOST");
     addAndMakeVisible(boostButton);
     boostAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-        processor.parameters, "BOOST", boostButton);
+        audioprocessor.parameters, "BOOST", boostButton);
 
     for (size_t i = 0; i < knobs.size(); ++i) {
         auto& s = knobs[i];
@@ -196,10 +196,10 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
         addAndMakeVisible(labels[i]);
 
         attachments[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-            processor.parameters, ids[i], s);
+            audioprocessor.parameters, ids[i], s);
     }
 
-    currentAmpIndex = (int) std::round(processor.parameters.getRawParameterValue("AMP_MODEL")->load());
+    currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
             const auto theme = getThemeForModel(currentAmpIndex);
     forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
     subtitle.setText(theme.tagline, juce::dontSendNotification);
@@ -214,7 +214,7 @@ ForgeRigAudioProcessorEditor::~ForgeRigAudioProcessorEditor() {
 }
 
 void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
-    if (auto* param = processor.parameters.getParameter("AMP_MODEL")) {
+    if (auto* param = audioprocessor.parameters.getParameter("AMP_MODEL")) {
         param->beginChangeGesture();
         param->setValueNotifyingHost(param->convertTo0to1((float) index));
         param->endChangeGesture();
@@ -224,7 +224,7 @@ void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
 }
 
 void ForgeRigAudioProcessorEditor::timerCallback() {
-    const int hostModel = (int) std::round(processor.parameters.getRawParameterValue("AMP_MODEL")->load());
+    const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
     if (hostModel != currentAmpIndex) {
         currentAmpIndex = hostModel;
         repaint();
