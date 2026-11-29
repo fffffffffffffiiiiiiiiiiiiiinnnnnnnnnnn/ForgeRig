@@ -37,16 +37,29 @@ private:
     double currentSampleRate = 44100.0;
     float envelope = 0.0f;
 
-    // Simple per-channel filter states (L & R)
-    float hpState[2] = { 0.0f, 0.0f };
-    float lpState[2] = { 0.0f, 0.0f };
-    float lowBand[2] = { 0.0f, 0.0f };
-    float highBand[2] = { 0.0f, 0.0f };
+    // Pre-gain & inter-stage coupling filter states (L & R)
+    float preHpState = { 0.0f, 0.0f };
+    float interStageHp = { 0.0f, 0.0f };
+    float dcBlockPrevIn = { 0.0f, 0.0f };
+    float dcBlockPrevOut = { 0.0f, 0.0f };
 
-    // Simple rock-solid ring buffer delay & chorus
-    std::vector<float> delayBuf[2];
+    // 3-band tone stack states
+    float lowBand = { 0.0f, 0.0f };
+    float highBand = { 0.0f, 0.0f };
+
+    // 4-pole (24 dB/oct) resonant speaker cabinet filter states
+    float cabLp1 = { 0.0f, 0.0f };
+    float cabLp2 = { 0.0f, 0.0f };
+    float cabLp3 = { 0.0f, 0.0f };
+    float cabLp4 = { 0.0f, 0.0f };
+    float cabResBp = { 0.0f, 0.0f };
+    float cabResLp = { 0.0f, 0.0f };
+
+    // Ring-buffer delay & chorus
+    std::vector<float> delayBuf;
     int delayWritePos = 0;
     float chorusPhase = 0.0f;
+    float delayFeedbackLp = { 0.0f, 0.0f };
 
     juce::Reverb reverb;
 
