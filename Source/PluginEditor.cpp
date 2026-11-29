@@ -380,10 +380,10 @@ void ForgeRigAudioProcessorEditor::resized() {
         knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
     }
 
-    const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
-    for (int i = 5; i < 12; ++i) {
-        const int x = fxX0 + (i - 5) * fxColW;
-        labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
-        knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
-    }
+const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
+for (int i = 5; i < 10; ++i) {   // <-- Change 12 to 10 here
+    const int x = fxX0 + (i - 5) * fxColW;
+    labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
+    knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
 }
+
