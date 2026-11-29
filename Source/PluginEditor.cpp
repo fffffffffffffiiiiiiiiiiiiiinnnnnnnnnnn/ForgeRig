@@ -221,7 +221,7 @@ void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
 
 void ForgeRigAudioProcessorEditor::timerCallback() {
     const int hostModel = (int) std::round(processor.parameters.getRawParameterValue("AMP_MODEL")->load());
-Use code with caution.
+
 if (hostModel != currentAmpIndex) {
 currentAmpIndex = hostModel;
 repaint();
@@ -239,7 +239,7 @@ g.setColour(juce::Colour(0xff0f172a));
 g.drawLine(cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f, 1.4f);
 g.drawLine(cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f, 1.4f);
 }
-void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle bounds,
+void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds,
 const AmpTheme& theme) const {
 // 3D drop shadow under interchangeable amp head
 g.setColour(juce::Colours::black.withAlpha(0.55f));
@@ -278,8 +278,7 @@ g.setColour(juce::Colours::white);
 g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
 g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
-void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle bounds,
-const AmpTheme& theme) const {
+void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds,
 g.setColour(juce::Colours::white.withAlpha(0.06f));
 g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
 juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
