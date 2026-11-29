@@ -231,142 +231,159 @@ void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, fl
     g.setColour(juce::Colours::black.withAlpha(0.7f));
     g.fillEllipse(cx - r, cy - r + 1.0f, r * 2.0f, r * 2.0f);
 
-Use code with caution.
-juce::ColourGradient screwGrad(juce::Colour(0xff64748b), cx - r, cy - r,
-juce::Colour(0xff1e293b), cx + r, cy + r, false);
-g.setGradientFill(screwGrad);
-g.fillEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
-g.setColour(juce::Colour(0xff0f172a));
-g.drawLine(cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f, 1.4f);
-g.drawLine(cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f, 1.4f);
+    juce::ColourGradient screwGrad(juce::Colour(0xff64748b), cx - r, cy - r,
+                                   juce::Colour(0xff1e293b), cx + r, cy + r, false);
+    g.setGradientFill(screwGrad);
+    g.fillEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
+
+    g.setColour(juce::Colour(0xff0f172a));
+    g.drawLine(cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f, 1.4f);
+    g.drawLine(cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f, 1.4f);
 }
-void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle bounds,
-const AmpTheme& theme) const {
-g.setColour(juce::Colours::black.withAlpha(0.55f));
-g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 10.0f);
-juce::ColourGradient faceGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
-theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
-g.setGradientFill(faceGrad);
-g.fillRoundedRectangle(bounds, 10.0f);
-g.setColour(juce::Colours::white.withAlpha(0.03f));
-for (float y = bounds.getY() + 2.0f; y < bounds.getBottom(); y += 3.0f)
-g.fillRect(bounds.getX() + 2.0f, y, bounds.getWidth() - 4.0f, 1.0f);
-if (currentAmpIndex == 4) {
-g.setColour(juce::Colours::white.withAlpha(0.05f));
-for (float y = bounds.getY() + 12.0f; y < bounds.getBottom() - 8.0f; y += 18.0f) {
-for (float x = bounds.getX() + 16.0f; x < bounds.getRight() - 16.0f; x += 24.0f) {
-g.drawLine(x - 4.0f, y - 3.0f, x + 4.0f, y + 3.0f, 1.6f);
-g.drawLine(x + 8.0f, y + 3.0f, x + 16.0f, y - 3.0f, 1.6f);
+
+void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds,
+                                                        const AmpTheme& theme) const {
+    g.setColour(juce::Colours::black.withAlpha(0.55f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 10.0f);
+
+    juce::ColourGradient faceGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
+                                  theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
+    g.setGradientFill(faceGrad);
+    g.fillRoundedRectangle(bounds, 10.0f);
+
+    g.setColour(juce::Colours::white.withAlpha(0.03f));
+    for (float y = bounds.getY() + 2.0f; y < bounds.getBottom(); y += 3.0f)
+        g.fillRect(bounds.getX() + 2.0f, y, bounds.getWidth() - 4.0f, 1.0f);
+
+    if (currentAmpIndex == 4) {
+        g.setColour(juce::Colours::white.withAlpha(0.05f));
+        for (float y = bounds.getY() + 12.0f; y < bounds.getBottom() - 8.0f; y += 18.0f) {
+            for (float x = bounds.getX() + 16.0f; x < bounds.getRight() - 16.0f; x += 24.0f) {
+                g.drawLine(x - 4.0f, y - 3.0f, x + 4.0f, y + 3.0f, 1.6f);
+                g.drawLine(x + 8.0f, y + 3.0f, x + 16.0f, y - 3.0f, 1.6f);
+            }
+        }
+    }
+
+    g.setColour(juce::Colours::white.withAlpha(0.22f));
+    g.drawRoundedRectangle(bounds.reduced(1.0f), 9.0f, 1.0f);
+    g.setColour(juce::Colour(0xff090b0f));
+    g.drawRoundedRectangle(bounds, 10.0f, 1.8f);
+
+    auto badge = juce::Rectangle<float>(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 230.0f, 22.0f);
+    g.setColour(juce::Colour(0xff0d1015));
+    g.fillRoundedRectangle(badge, 4.0f);
+    g.setColour(theme.accent);
+    g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
+
+    g.setColour(juce::Colours::white);
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
+
+void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds,
+                                                    const AmpTheme& theme) const {
+    g.setColour(juce::Colours::white.withAlpha(0.06f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
+
+    juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
+                                   juce::Colour(0xff191e27), bounds.getX(), bounds.getBottom(), false);
+    g.setGradientFill(panelGrad);
+    g.fillRoundedRectangle(bounds, 10.0f);
+
+    g.setColour(juce::Colour(0xff090b0f));
+    g.drawRoundedRectangle(bounds, 10.0f, 1.5f);
+
+    auto badge = juce::Rectangle<float>(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 195.0f, 20.0f);
+    g.setColour(juce::Colour(0xff222834));
+    g.fillRoundedRectangle(badge, 4.0f);
+    g.setColour(theme.accent);
+    g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
+
+    g.setColour(juce::Colour(0xffe2e8f0));
+    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+    g.drawText("STUDIO FX & MODULATION", badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
-}
-g.setColour(juce::Colours::white.withAlpha(0.22f));
-g.drawRoundedRectangle(bounds.reduced(1.0f), 9.0f, 1.0f);
-g.setColour(juce::Colour(0xff090b0f));
-g.drawRoundedRectangle(bounds, 10.0f, 1.8f);
-auto badge = juce::Rectangle(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 230.0f, 22.0f);
-g.setColour(juce::Colour(0xff0d1015));
-g.fillRoundedRectangle(badge, 4.0f);
-g.setColour(theme.accent);
-g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
-g.setColour(juce::Colours::white);
-g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
-}
-void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle bounds,
-const AmpTheme& theme) const {
-g.setColour(juce::Colours::white.withAlpha(0.06f));
-g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
-juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
-juce::Colour(0xff191e27), bounds.getX(), bounds.getBottom(), false);
-g.setGradientFill(panelGrad);
-g.fillRoundedRectangle(bounds, 10.0f);
-g.setColour(juce::Colour(0xff090b0f));
-g.drawRoundedRectangle(bounds, 10.0f, 1.5f);
-auto badge = juce::Rectangle(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 195.0f, 20.0f);
-g.setColour(juce::Colour(0xff222834));
-g.fillRoundedRectangle(badge, 4.0f);
-g.setColour(theme.accent);
-g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
-g.setColour(juce::Colour(0xffe2e8f0));
-g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-g.drawText("STUDIO FX & MODULATION", badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
-}
+
 void ForgeRigAudioProcessorEditor::paint(juce::Graphics& g) {
-const auto full = getLocalBounds().toFloat();
-const auto theme = getThemeForModel(currentAmpIndex);
-forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
-subtitle.setText(theme.tagline, juce::dontSendNotification);
-subtitle.setColour(juce::Label::textColourId, theme.accent);
-for (size_t i = 0; i < 5; ++i)
-labels[i].setColour(juce::Label::textColourId, theme.labelText);
-for (size_t i = 5; i < 12; ++i)
-labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffcdd4df));
-for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
-const bool active = ((int) i == currentAmpIndex);
-ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
-active ? theme.accent : juce::Colour(0xff1c212b));
-ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
-active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
+    const auto full = getLocalBounds().toFloat();
+    const auto theme = getThemeForModel(currentAmpIndex);
+
+    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
+    subtitle.setText(theme.tagline, juce::dontSendNotification);
+    subtitle.setColour(juce::Label::textColourId, theme.accent);
+
+    for (size_t i = 0; i < 5; ++i)
+        labels[i].setColour(juce::Label::textColourId, theme.labelText);
+    for (size_t i = 5; i < 12; ++i)
+        labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffcdd4df));
+
+    for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
+        const bool active = ((int) i == currentAmpIndex);
+        ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
+                                    active ? theme.accent : juce::Colour(0xff1c212b));
+        ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
+                                    active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
+    }
+
+    juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
+                                     theme.chassisBottom, 0.0f, full.getBottom(), false);
+    g.setGradientFill(chassisGrad);
+    g.fillAll();
+
+    g.setColour(juce::Colours::white.withAlpha(0.10f));
+    g.drawRect(full.reduced(0.5f), 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.85f));
+    g.drawRect(full.reduced(1.5f), 1.0f);
+
+    g.setColour(juce::Colour(0xff0e1116));
+    g.fillRect(0.0f, 0.0f, full.getWidth(), 80.0f);
+    g.setColour(theme.accent);
+    g.fillRect(0.0f, 79.0f, full.getWidth(), 2.0f);
+
+    const float ledX = full.getWidth() - 40.0f;
+    const float ledY = 40.0f;
+    g.setColour(theme.accent.withAlpha(0.25f));
+    g.fillEllipse(ledX - 15.0f, ledY - 15.0f, 30.0f, 30.0f);
+    g.setColour(theme.accent.withAlpha(0.50f));
+    g.fillEllipse(ledX - 9.0f, ledY - 9.0f, 18.0f, 18.0f);
+    juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
+                                   theme.accent, ledX + 5.0f, ledY + 5.0f, true);
+    g.setGradientFill(jewelGrad);
+    g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
+
+    drawAmpHeadFaceplate(g, juce::Rectangle<float>(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
+    drawFxRackModule(g, juce::Rectangle<float>(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
+
+    drawRackScrew(g, 13.0f, 13.0f);
+    drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
+    drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
+    drawRackScrew(g, full.getWidth() - 13.0f, full.getHeight() - 13.0f);
 }
-juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
-theme.chassisBottom, 0.0f, full.getBottom(), false);
-g.setGradientFill(chassisGrad);
-g.fillAll();
-g.setColour(juce::Colours::white.withAlpha(0.10f));
-g.drawRect(full.reduced(0.5f), 1.0f);
-g.setColour(juce::Colours::black.withAlpha(0.85f));
-g.drawRect(full.reduced(1.5f), 1.0f);
-g.setColour(juce::Colour(0xff0e1116));
-g.fillRect(0.0f, 0.0f, full.getWidth(), 80.0f);
-g.setColour(theme.accent);
-g.fillRect(0.0f, 79.0f, full.getWidth(), 2.0f);
-const float ledX = full.getWidth() - 40.0f;
-const float ledY = 40.0f;
-g.setColour(theme.accent.withAlpha(0.25f));
-g.fillEllipse(ledX - 15.0f, ledY - 15.0f, 30.0f, 30.0f);
-g.setColour(theme.accent.withAlpha(0.50f));
-g.fillEllipse(ledX - 9.0f, ledY - 9.0f, 18.0f, 18.0f);
-juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
-theme.accent, ledX + 5.0f, ledY + 5.0f, true);
-g.setGradientFill(jewelGrad);
-g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
-drawAmpHeadFaceplate(g, juce::Rectangle(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
-drawFxRackModule(g, juce::Rectangle(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
-drawRackScrew(g, 13.0f, 13.0f);
-drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
-drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
-drawRackScrew(g, full.getWidth() - 13.0f, full.getHeight() - 13.0f);
-}
+
 void ForgeRigAudioProcessorEditor::resized() {
-title.setBounds(28, 12, 220, 36);
-subtitle.setBounds(30, 48, 300, 18);
-const int btnStartX = 345;
-const int btnW = 86;
-const int btnGap = 6;
-for (int i = 0; i < 5; ++i)
-ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
-boostButton.setBounds(getWidth() - 164, 104, 126, 24);
-// Top row: 5 Amp Controls
-const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
-for (int i = 0; i < 5; ++i) {
-const int x = ampX0 + i * ampColW;
-labels[(size_t) i].setBounds(x, 138, ampKnobW, 18);
-knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
-}
-// Bottom row: 7 FX Controls (Gate, Chorus, Ch. Rate, Delay, Dly Ms, Reverb, Wet)
-const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
-for (int i = 5; i < 12; ++i) {
-const int x = fxX0 + (i - 5) * fxColW;
-labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
-knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
-}
-}
+    title.setBounds(28, 12, 220, 36);
+    subtitle.setBounds(30, 48, 300, 18);
 
----
+    const int btnStartX = 345;
+    const int btnW = 86;
+    const int btnGap = 6;
+    for (int i = 0; i < 5; ++i)
+        ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
 
-### After Building & Installing
-1. Commit all four updated files on GitHub and download the new `ForgeRig-macOS.zip` once the **Actions** build turns green.
-2. Replace `ForgeRig.component` and `ForgeRig.vst3` in your plug-in folders and run your Terminal command to sign and register them:
-   ```bash
-   xattr -cr ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && killall -9 AudioComponentRegistrar
+    boostButton.setBounds(getWidth() - 164, 104, 126, 24);
+
+    const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
+    for (int i = 0; i < 5; ++i) {
+        const int x = ampX0 + i * ampColW;
+        labels[(size_t) i].setBounds(x, 138, ampKnobW, 18);
+        knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
+    }
+
+    const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
+    for (int i = 5; i < 12; ++i) {
+        const int x = fxX0 + (i - 5) * fxColW;
+        labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
+        knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
+    }
+}
