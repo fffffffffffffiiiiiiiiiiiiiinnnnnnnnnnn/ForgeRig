@@ -64,3 +64,4 @@ private:
     float read(const juce::String& id) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ForgeRigAudioProcessor)
+};
