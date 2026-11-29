@@ -200,6 +200,11 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     }
 
     currentAmpIndex = (int) std::round(processor.parameters.getRawParameterValue("AMP_MODEL")->load());
+            const auto theme = getThemeForModel(currentAmpIndex);
+    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
+    subtitle.setText(theme.tagline, juce::dontSendNotification);
+    subtitle.setColour(juce::Label::textColourId, theme.accent);
+
     startTimerHz(15);
 }
 
