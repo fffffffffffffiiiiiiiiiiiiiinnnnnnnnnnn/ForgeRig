@@ -235,7 +235,7 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const float cabF = juce::jlimit(0.005f, 0.4f, 2.0f * std::sin(3.14159265f * cabResFreqHz / sr));
     const float cabQ = 0.35f; // Warm speaker thump damping
 
-    const int delayLen = (int) delayBuf.size();
+    const int delayLen = (int) delayBuf[0].size();
     const int delaySamples = (int) ((delayTimeMs * 0.001f) * sr);
     const int delayOffset = juce::jlimit(1, juce::jmax(1, delayLen - 1), delaySamples);
     const float lfoInc = (2.0f * 3.14159265f * chorusRate) / sr;
