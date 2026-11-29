@@ -329,14 +329,15 @@ juce::AudioProcessorEditor* ForgeRigAudioProcessor::createEditor() {
 return new ForgeRigAudioProcessorEditor(*this);
 }
 void ForgeRigAudioProcessor::getStateInformation(juce::MemoryBlock& dest) {
-auto state = parameters.copyState();
-std::unique_ptrjuce::XmlElement xml(state.createXml());
-copyXmlToBinary(*xml, dest);
+    auto state = parameters.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    copyXmlToBinary(*xml, dest);
 }
+
 void ForgeRigAudioProcessor::setStateInformation(const void* data, int size) {
-std::unique_ptrjuce::XmlElement xml(getXmlFromBinary(data, size));
-if (xml && xml->hasTagName(parameters.state.getType()))
-parameters.replaceState(juce::ValueTree::fromXml(*xml));
+    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
+    if (xml && xml->hasTagName(parameters.state.getType()))
+        parameters.replaceState(juce::ValueTree::fromXml(*xml));
 }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
 return new ForgeRigAudioProcessor();
