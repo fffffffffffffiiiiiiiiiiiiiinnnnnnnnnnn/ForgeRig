@@ -371,12 +371,3 @@ labels[(size_t) i].setBounds(x, 326, knobW, 18);
 knobs[(size_t) i].setBounds(x, 344, knobW, knobH);
 }
 }
-
----
-
-### After Building & Downloading
-1. Commit all three updated files (`Source/PluginProcessor.cpp`, `Source/PluginEditor.h`, and `Source/PluginEditor.cpp`) on GitHub.
-2. Once the **Actions** build finishes, download the new zip and copy `ForgeRig.component` and `ForgeRig.vst3` into your plugin folders.
-3. Run your Terminal command to sign and refresh:
-   ```bash
-   xattr -cr ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && killall -9 AudioComponentRegistrar
