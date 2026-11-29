@@ -259,7 +259,6 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
         if (channels == 2)
             reverb.processStereo(buffer.getWritePointer(0), buffer.getWritePointer(1), samples);
-Use code with caution.
 else
 reverb.processMono(buffer.getWritePointer(0), samples);
 }
