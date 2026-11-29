@@ -15,7 +15,7 @@ void ForgeLookAndFeel::setAccentColour(juce::Colour c, juce::Colour capTop, juce
 
 juce::Label* ForgeLookAndFeel::createSliderTextBox(juce::Slider& slider) {
     auto* l = juce::LookAndFeel_V4::createSliderTextBox(slider);
-    l->setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+    l->setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
     l->setJustificationType(juce::Justification::centred);
     return l;
 }
@@ -30,7 +30,6 @@ void ForgeLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b
     g.setColour(on ? accentColour : juce::Colour(0xff384152));
     g.drawRoundedRectangle(bounds, 5.0f, 1.3f);
 
-    // Mini LED indicator inside toggle switch
     const float ledR = 4.5f;
     const float ledX = bounds.getX() + 14.0f;
     const float ledY = bounds.getCentreY();
@@ -49,7 +48,7 @@ void ForgeLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b
 void ForgeLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                         float sliderPos, float rotaryStartAngle,
                                         float rotaryEndAngle, juce::Slider&) {
-    const auto bounds = juce::Rectangle<float>((float) x, (float) y, (float) width, (float) height).reduced(6.0f);
+    const auto bounds = juce::Rectangle<float>((float) x, (float) y, (float) width, (float) height).reduced(5.0f);
     const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const float cx = bounds.getCentreX();
     const float cy = bounds.getCentreY();
@@ -105,56 +104,56 @@ void ForgeLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wid
 
 AmpTheme ForgeRigAudioProcessorEditor::getThemeForModel(int index) const {
     switch (index) {
-        case 0: // Fender Blackface / Spring
+        case 0:
             return {
                 "TWEED / BLACKFACE 65",
                 "AMERICAN TUBE CLEAN & SPRING REVERB",
                 juce::Colour(0xff1a1d24), juce::Colour(0xff0f1116),
                 juce::Colour(0xff141923), juce::Colour(0xff0c1017),
-                juce::Colour(0xff38bdf8), // Fender blue jewel
+                juce::Colour(0xff38bdf8),
                 juce::Colour(0xff4a5568), juce::Colour(0xff1a202c),
                 juce::Colour(0xffe2e8f0)
             };
-        case 2: // Soldano SLO-100
+        case 2:
             return {
                 "SLO-100 SUPER LEAD",
                 "BOUTIQUE CASCADING HIGH-GAIN OVERDRIVE",
                 juce::Colour(0xff2c313c), juce::Colour(0xff181b22),
                 juce::Colour(0xff3b4252), juce::Colour(0xff20242e),
-                juce::Colour(0xffc084fc), // Soldano violet
+                juce::Colour(0xffc084fc),
                 juce::Colour(0xff718096), juce::Colour(0xff2d3748),
                 juce::Colour(0xfff8fafc)
             };
-        case 3: // Orange Rockerverb
+        case 3:
             return {
                 "ROCKERVERB MK-III",
                 "BRITISH CLASS-A THICK CRUNCH HEAD",
-                juce::Colour(0xffc2410c), juce::Colour(0xff7c2d12), // Orange Tolex
-                juce::Colour(0xfff5f0e6), juce::Colour(0xffe2d9c8), // Cream faceplate
+                juce::Colour(0xffc2410c), juce::Colour(0xff7c2d12),
+                juce::Colour(0xfff5f0e6), juce::Colour(0xffe2d9c8),
                 juce::Colour(0xffea580c),
                 juce::Colour(0xff292524), juce::Colour(0xff0c0a09),
-                juce::Colour(0xff1c1917) // Dark text on cream faceplate
+                juce::Colour(0xff1c1917)
             };
-        case 4: // Mesa Boogie Dual Rectifier
+        case 4:
             return {
                 "DUAL RECTIFIER SOLO",
                 "MODERN HIGH-GAIN TREADPLATE HEAD",
                 juce::Colour(0xff18181b), juce::Colour(0xff09090b),
                 juce::Colour(0xff27272a), juce::Colour(0xff121214),
-                juce::Colour(0xffef4444), // Crimson red
+                juce::Colour(0xffef4444),
                 juce::Colour(0xff52525b), juce::Colour(0xff18181b),
                 juce::Colour(0xfff4f4f5)
             };
-        case 1: // Marshall JCM800 (2203 / 2204)
+        case 1:
         default:
             return {
                 "BRIT JCM800 2203",
                 "CLASSIC BRITISH MASTER VOLUME HEAD",
                 juce::Colour(0xff23201c), juce::Colour(0xff141210),
-                juce::Colour(0xffb58938), juce::Colour(0xff78561c), // Gold brass panel
+                juce::Colour(0xffb58938), juce::Colour(0xff78561c),
                 juce::Colour(0xfffbbf24),
                 juce::Colour(0xff292524), juce::Colour(0xff0c0a09),
-                juce::Colour(0xff14110e) // Dark text on gold faceplate
+                juce::Colour(0xff14110e)
             };
     }
 }
@@ -162,7 +161,7 @@ AmpTheme ForgeRigAudioProcessorEditor::getThemeForModel(int index) const {
 ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcessor& p)
     : AudioProcessorEditor(&p), processor(p) {
     setLookAndFeel(&forgeLookAndFeel);
-    setSize(840, 495);
+    setSize(860, 495);
 
     title.setText("FORGERIG", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(30.0f, juce::Font::bold)));
@@ -188,12 +187,12 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     for (size_t i = 0; i < knobs.size(); ++i) {
         auto& s = knobs[i];
         s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 19);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 18);
         addAndMakeVisible(s);
 
         labels[i].setText(names[i], juce::dontSendNotification);
         labels[i].setJustificationType(juce::Justification::centred);
-        labels[i].setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
+        labels[i].setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
         addAndMakeVisible(labels[i]);
 
         attachments[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
@@ -221,16 +220,18 @@ void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
 
 void ForgeRigAudioProcessorEditor::timerCallback() {
     const int hostModel = (int) std::round(processor.parameters.getRawParameterValue("AMP_MODEL")->load());
+    if (hostModel != currentAmpIndex) {
+        currentAmpIndex = hostModel;
+        repaint();
+    }
+}
 
-if (hostModel != currentAmpIndex) {
-currentAmpIndex = hostModel;
-repaint();
-}
-}
 void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, float cy) const {
-const float r = 6.5f;
-g.setColour(juce::Colours::black.withAlpha(0.7f));
-g.fillEllipse(cx - r, cy - r + 1.0f, r * 2.0f, r * 2.0f);
+    const float r = 6.5f;
+    g.setColour(juce::Colours::black.withAlpha(0.7f));
+    g.fillEllipse(cx - r, cy - r + 1.0f, r * 2.0f, r * 2.0f);
+
+Use code with caution.
 juce::ColourGradient screwGrad(juce::Colour(0xff64748b), cx - r, cy - r,
 juce::Colour(0xff1e293b), cx + r, cy + r, false);
 g.setGradientFill(screwGrad);
@@ -239,21 +240,17 @@ g.setColour(juce::Colour(0xff0f172a));
 g.drawLine(cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f, 1.4f);
 g.drawLine(cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f, 1.4f);
 }
-void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds,
+void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle bounds,
 const AmpTheme& theme) const {
-// 3D drop shadow under interchangeable amp head
 g.setColour(juce::Colours::black.withAlpha(0.55f));
 g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 10.0f);
-// Metallic/Tolex faceplate fill
 juce::ColourGradient faceGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
 theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
 g.setGradientFill(faceGrad);
 g.fillRoundedRectangle(bounds, 10.0f);
-// Brushed horizontal texture lines
 g.setColour(juce::Colours::white.withAlpha(0.03f));
 for (float y = bounds.getY() + 2.0f; y < bounds.getBottom(); y += 3.0f)
 g.fillRect(bounds.getX() + 2.0f, y, bounds.getWidth() - 4.0f, 1.0f);
-// Mesa Diamond-Plate tread pattern if Mesa model is active
 if (currentAmpIndex == 4) {
 g.setColour(juce::Colours::white.withAlpha(0.05f));
 for (float y = bounds.getY() + 12.0f; y < bounds.getBottom() - 8.0f; y += 18.0f) {
@@ -263,12 +260,10 @@ g.drawLine(x + 8.0f, y + 3.0f, x + 16.0f, y - 3.0f, 1.6f);
 }
 }
 }
-// 3D bevel highlight & dark outer frame
 g.setColour(juce::Colours::white.withAlpha(0.22f));
 g.drawRoundedRectangle(bounds.reduced(1.0f), 9.0f, 1.0f);
 g.setColour(juce::Colour(0xff090b0f));
 g.drawRoundedRectangle(bounds, 10.0f, 1.8f);
-// Amp Model Nameplate Badge
 auto badge = juce::Rectangle(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 230.0f, 22.0f);
 g.setColour(juce::Colour(0xff0d1015));
 g.fillRoundedRectangle(badge, 4.0f);
@@ -278,24 +273,24 @@ g.setColour(juce::Colours::white);
 g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
 g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
-void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds,
-                                                    const AmpTheme& theme) const {
-    g.setColour(juce::Colours::white.withAlpha(0.06f));
-
+void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle bounds,
+const AmpTheme& theme) const {
+g.setColour(juce::Colours::white.withAlpha(0.06f));
+g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
 juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
 juce::Colour(0xff191e27), bounds.getX(), bounds.getBottom(), false);
 g.setGradientFill(panelGrad);
 g.fillRoundedRectangle(bounds, 10.0f);
 g.setColour(juce::Colour(0xff090b0f));
 g.drawRoundedRectangle(bounds, 10.0f, 1.5f);
-auto badge = juce::Rectangle(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 150.0f, 20.0f);
+auto badge = juce::Rectangle(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 195.0f, 20.0f);
 g.setColour(juce::Colour(0xff222834));
 g.fillRoundedRectangle(badge, 4.0f);
 g.setColour(theme.accent);
 g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
 g.setColour(juce::Colour(0xffe2e8f0));
 g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-g.drawText("STUDIO FX RACK", badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
+g.drawText("STUDIO FX & MODULATION", badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
 void ForgeRigAudioProcessorEditor::paint(juce::Graphics& g) {
 const auto full = getLocalBounds().toFloat();
@@ -305,9 +300,8 @@ subtitle.setText(theme.tagline, juce::dontSendNotification);
 subtitle.setColour(juce::Label::textColourId, theme.accent);
 for (size_t i = 0; i < 5; ++i)
 labels[i].setColour(juce::Label::textColourId, theme.labelText);
-for (size_t i = 5; i < 10; ++i)
+for (size_t i = 5; i < 12; ++i)
 labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffcdd4df));
-// Update style of the 5 interchangeable amp head selector buttons
 for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
 const bool active = ((int) i == currentAmpIndex);
 ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
@@ -315,7 +309,6 @@ active ? theme.accent : juce::Colour(0xff1c212b));
 ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
 active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
 }
-// 1. Dynamic Chassis Tolex/Metal background
 juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
 theme.chassisBottom, 0.0f, full.getBottom(), false);
 g.setGradientFill(chassisGrad);
@@ -324,7 +317,6 @@ g.setColour(juce::Colours::white.withAlpha(0.10f));
 g.drawRect(full.reduced(0.5f), 1.0f);
 g.setColour(juce::Colours::black.withAlpha(0.85f));
 g.drawRect(full.reduced(1.5f), 1.0f);
-// 2. Top Header Bar & Pilot Jewel Light
 g.setColour(juce::Colour(0xff0e1116));
 g.fillRect(0.0f, 0.0f, full.getWidth(), 80.0f);
 g.setColour(theme.accent);
@@ -339,10 +331,8 @@ juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
 theme.accent, ledX + 5.0f, ledY + 5.0f, true);
 g.setGradientFill(jewelGrad);
 g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
-// 3. Interchangeable Amp Head Faceplate & FX Rack
 drawAmpHeadFaceplate(g, juce::Rectangle(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
 drawFxRackModule(g, juce::Rectangle(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
-// 4. Corner Rackmount Screws
 drawRackScrew(g, 13.0f, 13.0f);
 drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
 drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
@@ -351,23 +341,32 @@ drawRackScrew(g, full.getWidth() - 13.0f, full.getHeight() - 13.0f);
 void ForgeRigAudioProcessorEditor::resized() {
 title.setBounds(28, 12, 220, 36);
 subtitle.setBounds(30, 48, 300, 18);
-// 5 clickable Amp Head buttons across the header bar
-const int btnStartX = 335;
-const int btnW = 84;
+const int btnStartX = 345;
+const int btnW = 86;
 const int btnGap = 6;
 for (int i = 0; i < 5; ++i)
 ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
-// Hi-Gain Boost switch inside top-right of the interchangeable Amp Head
 boostButton.setBounds(getWidth() - 164, 104, 126, 24);
-const int x0 = 52, colWidth = 152, knobW = 92, knobH = 104;
+// Top row: 5 Amp Controls
+const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
 for (int i = 0; i < 5; ++i) {
-const int x = x0 + i * colWidth;
-labels[(size_t) i].setBounds(x, 138, knobW, 18);
-knobs[(size_t) i].setBounds(x, 156, knobW, knobH);
+const int x = ampX0 + i * ampColW;
+labels[(size_t) i].setBounds(x, 138, ampKnobW, 18);
+knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
 }
-for (int i = 5; i < 10; ++i) {
-const int x = x0 + (i - 5) * colWidth;
-labels[(size_t) i].setBounds(x, 326, knobW, 18);
-knobs[(size_t) i].setBounds(x, 344, knobW, knobH);
+// Bottom row: 7 FX Controls (Gate, Chorus, Ch. Rate, Delay, Dly Ms, Reverb, Wet)
+const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
+for (int i = 5; i < 12; ++i) {
+const int x = fxX0 + (i - 5) * fxColW;
+labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
+knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
 }
 }
+
+---
+
+### After Building & Installing
+1. Commit all four updated files on GitHub and download the new `ForgeRig-macOS.zip` once the **Actions** build turns green.
+2. Replace `ForgeRig.component` and `ForgeRig.vst3` in your plug-in folders and run your Terminal command to sign and register them:
+   ```bash
+   xattr -cr ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/ForgeRig.component ~/Library/Audio/Plug-Ins/VST3/ForgeRig.vst3 && killall -9 AudioComponentRegistrar
