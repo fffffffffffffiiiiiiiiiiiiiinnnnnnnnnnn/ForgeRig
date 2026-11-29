@@ -60,7 +60,7 @@ bool ForgeRigAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) 
 void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int) {
     currentSampleRate = sampleRate > 0.0 ? sampleRate : 44100.0;
     const size_t maxDelaySamples = (size_t) (currentSampleRate * 2.5);
-    for (int ch = 0; ch < 2; ++ch) {
+    for (size_t ch = 0; ch < 2; ++ch) {
         delayBuf[ch].assign(maxDelaySamples, 0.0f);
         preHpState[ch] = 0.0f;
         interStageHp[ch] = 0.0f;
@@ -111,7 +111,6 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const float reverbAmt = read("REVERB");
     const float wet = read("MIX");
 
-    // Amp circuit & matching speaker cabinet parameters
     float stage1Scale = 2.0f;
     float stage2Scale = 0.0f;
     float asymPos = 1.0f;
@@ -193,12 +192,12 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             stage2Scale = 3.1f;
             asymPos = 1.15f;
             asymNeg = 0.92f;
-            preTightHz = 130.0f; // Tight pre-gain bass cut eliminates Recto mud
+            preTightHz = 130.0f;
             cabCutoffHz = 4750.0f;
             cabResFreqHz = 105.0f;
             cabResGain = 0.55f;
             modelBassBias = 1.35f;
-            modelMidBias = 0.62f; // Classic Recto mid-scoop
+            modelMidBias = 0.62f;
             modelTrebleBias = 1.28f;
             outputTrim = 0.85f;
             break;
@@ -230,12 +229,11 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const float lowSplit = juce::jlimit(0.001f, 0.5f, (2.0f * 3.14159265f * 240.0f) / sr);
     const float highSplit = juce::jlimit(0.001f, 0.5f, (2.0f * 3.14159265f * 2200.0f) / sr);
 
-    // 4-pole speaker cabinet low-pass & resonance coefficients
     const float cabLpAlpha = juce::jlimit(0.01f, 0.85f, (2.0f * 3.14159265f * cabCutoffHz) / sr);
     const float cabF = juce::jlimit(0.005f, 0.4f, 2.0f * std::sin(3.14159265f * cabResFreqHz / sr));
-    const float cabQ = 0.35f; // Warm speaker thump damping
+    const float cabQ = 0.35f;
 
-    const int delayLen = (int) delayBuf[0].size();
+    const int delayLen = (int) delayBuf.at(0).size();
     const int delaySamples = (int) ((delayTimeMs * 0.001f) * sr);
     const int delayOffset = juce::jlimit(1, juce::jmax(1, delayLen - 1), delaySamples);
     const float lfoInc = (2.0f * 3.14159265f * chorusRate) / sr;
@@ -255,57 +253,52 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         const int chorusOffset = (int) (sr * (0.014f + 0.006f * std::sin(chorusPhase)));
 
         for (int ch = 0; ch < channels; ++ch) {
+            const size_t c = (size_t) ch;
             const float dry = buffer.getSample(ch, n);
             float x = dry * gateGain;
 
-            // 1. Pre-gain tight filter (removes sub-bass flub before distortion)
-            preHpState[ch] += preHpAlpha * (x - preHpState[ch]);
-            x = x - preHpState[ch];
+            preHpState[c] += preHpAlpha * (x - preHpState[c]);
+            x = x - preHpState[c];
 
-Use code with caution.
-// 2. First tube preamp stage (asymmetric triode clipping)
-const float shaped1 = (x >= 0.0f) ? (x * asymPos) : (x * asymNeg);
-x = (g1Norm > 0.0001f) ? (std::tanh(shaped1 * g1) / g1Norm) : shaped1;
-// 3. Second cascading preamp stage (for JCM800, Soldano, Orange, Mesa, or Boost)
-if (stage2Scale > 0.01f) {
-interStageHp[ch] += interHpAlpha * (x - interStageHp[ch]);
-x = x - interStageHp[ch];
+            const float shaped1 = (x >= 0.0f) ? (x * asymPos) : (x * asymNeg);
+            x = (g1Norm > 0.0001f) ? (std::tanh(shaped1 * g1) / g1Norm) : shaped1;
+
+            if (stage2Scale > 0.01f) {
+                interStageHp[c] += interHpAlpha * (x - interStageHp[c]);
+                x = x - interStageHp[c];
+                
 x = (g2Norm > 0.0001f) ? (std::tanh(x * g2) / g2Norm) : x;
 }
-// 4. DC blocker (prevents asymmetric clipping offset)
-const float dcOut = x - dcBlockPrevIn[ch] + 0.995f * dcBlockPrevOut[ch];
-dcBlockPrevIn[ch] = x;
-dcBlockPrevOut[ch] = dcOut;
+const float dcOut = x - dcBlockPrevIn[c] + 0.995f * dcBlockPrevOut[c];
+dcBlockPrevIn[c] = x;
+dcBlockPrevOut[c] = dcOut;
 x = dcOut;
-// 5. 3-Band Tone Stack
-lowBand[ch] += lowSplit * (x - lowBand[ch]);
-highBand[ch] += highSplit * (x - highBand[ch]);
-const float lows = lowBand[ch];
-const float highs = x - highBand[ch];
+lowBand[c] += lowSplit * (x - lowBand[c]);
+highBand[c] += highSplit * (x - highBand[c]);
+const float lows = lowBand[c];
+const float highs = x - highBand[c];
 const float mids = x - lows - highs;
 x = lows * bassMult + mids * midMult + highs * trebleMult;
-// 6. Speaker Cabinet Resonance (Thump) + 4-Pole (24 dB/oct) Fizz Filter
-const float cabHp = x - cabResLp[ch] - cabQ * cabResBp[ch];
-cabResBp[ch] += cabF * cabHp;
-cabResLp[ch] += cabF * cabResBp[ch];
-x += cabResBp[ch] * cabResGain;
-cabLp1[ch] += cabLpAlpha * (x - cabLp1[ch]);
-cabLp2[ch] += cabLpAlpha * (cabLp1[ch] - cabLp2[ch]);
-cabLp3[ch] += cabLpAlpha * (cabLp2[ch] - cabLp3[ch]);
-cabLp4[ch] += cabLpAlpha * (cabLp3[ch] - cabLp4[ch]);
-x = cabLp4[ch];
-// 7. Tempo-controlled Chorus & Analog-damped Delay
+const float cabHp = x - cabResLp[c] - cabQ * cabResBp[c];
+cabResBp[c] += cabF * cabHp;
+cabResLp[c] += cabF * cabResBp[c];
+x += cabResBp[c] * cabResGain;
+cabLp1[c] += cabLpAlpha * (x - cabLp1[c]);
+cabLp2[c] += cabLpAlpha * (cabLp1[c] - cabLp2[c]);
+cabLp3[c] += cabLpAlpha * (cabLp2[c] - cabLp3[c]);
+cabLp4[c] += cabLpAlpha * (cabLp3[c] - cabLp4[c]);
+x = cabLp4[c];
 if (delayLen > 0) {
 int cRead = delayWritePos - juce::jlimit(1, delayLen - 1, chorusOffset);
 if (cRead < 0) cRead += delayLen;
-const float chorusTap = delayBuf[ch][(size_t) cRead];
+const float chorusTap = delayBuf[c][(size_t) cRead];
 x = x * (1.0f - chorusAmt * 0.35f) + chorusTap * (chorusAmt * 0.55f);
 int dRead = delayWritePos - delayOffset;
 if (dRead < 0) dRead += delayLen;
-const float rawEcho = delayBuf[ch][(size_t) dRead];
-delayFeedbackLp[ch] += dlyDampAlpha * (rawEcho - delayFeedbackLp[ch]);
-delayBuf[ch][(size_t) delayWritePos] = x + delayFeedbackLp[ch] * 0.38f;
-x += delayFeedbackLp[ch] * delayAmt * 0.55f;
+const float rawEcho = delayBuf[c][(size_t) dRead];
+delayFeedbackLp[c] += dlyDampAlpha * (rawEcho - delayFeedbackLp[c]);
+delayBuf[c][(size_t) delayWritePos] = x + delayFeedbackLp[c] * 0.38f;
+x += delayFeedbackLp[c] * delayAmt * 0.55f;
 }
 x = juce::jlimit(-1.0f, 1.0f, x * outputTrim) * level;
 float out = dry * (1.0f - wet) + x * wet;
@@ -336,15 +329,14 @@ juce::AudioProcessorEditor* ForgeRigAudioProcessor::createEditor() {
 return new ForgeRigAudioProcessorEditor(*this);
 }
 void ForgeRigAudioProcessor::getStateInformation(juce::MemoryBlock& dest) {
-    auto state = parameters.copyState();
-    std::unique_ptr<juce::XmlElement> xml(state.createXml());
-    copyXmlToBinary(*xml, dest);
+auto state = parameters.copyState();
+std::unique_ptrjuce::XmlElement xml(state.createXml());
+copyXmlToBinary(*xml, dest);
 }
-
 void ForgeRigAudioProcessor::setStateInformation(const void* data, int size) {
-    std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
-    if (xml && xml->hasTagName(parameters.state.getType()))
-        parameters.replaceState(juce::ValueTree::fromXml(*xml));
+std::unique_ptrjuce::XmlElement xml(getXmlFromBinary(data, size));
+if (xml && xml->hasTagName(parameters.state.getType()))
+parameters.replaceState(juce::ValueTree::fromXml(*xml));
 }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
 return new ForgeRigAudioProcessor();
