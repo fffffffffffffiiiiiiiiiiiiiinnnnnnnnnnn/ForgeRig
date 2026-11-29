@@ -279,8 +279,9 @@ g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
 g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
 }
 void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds,
-g.setColour(juce::Colours::white.withAlpha(0.06f));
-g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
+                                                    const AmpTheme& theme) const {
+    g.setColour(juce::Colours::white.withAlpha(0.06f));
+
 juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
 juce::Colour(0xff191e27), bounds.getX(), bounds.getBottom(), false);
 g.setGradientFill(panelGrad);
