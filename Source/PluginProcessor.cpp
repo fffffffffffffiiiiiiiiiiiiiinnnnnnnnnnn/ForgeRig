@@ -349,7 +349,6 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
 return new ForgeRigAudioProcessor();
 }
 
----
 
 #### 3. Replace `Source/PluginEditor.h`
 Open **`Source/PluginEditor.h`** on GitHub, click the **Pencil icon (Edit)**, select all, and replace it with:
