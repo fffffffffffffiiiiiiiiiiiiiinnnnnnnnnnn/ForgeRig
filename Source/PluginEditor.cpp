@@ -184,214 +184,184 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     boostAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         audioprocessor.parameters, "BOOST", boostButton);
 
-    for (size_t i = 0; i < knobs.size(); ++i) {
+    syncButton.setButtonText("TEMPO SYNC");
+    syncButton.onClick = [this] { updateSyncText(); };
+    addAndMakeVisible(syncButton);
+    syncAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        audioprocessor.parameters, "FX_SYNC", syncButton);
+
+    for (size_t i = 0; i < numKnobs; ++i) {
         auto& s = knobs[i];
         s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 18);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 17);
         addAndMakeVisible(s);
 
-        labels[i].setText(names[i], juce::dontSendNotification);
-        labels[i].setJustificationType(juce::Justification::centred);
-        labels[i].setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-        addAndMakeVisible(labels[i]);
+        auto& l = labels[i];
+        l.setText(names[i], juce::dontSendNotification);
+        l.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
+        l.setJustificationType(juce::Justification::centred);
+        addAndMakeVisible(l);
 
         attachments[i] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
             audioprocessor.parameters, ids[i], s);
     }
 
-        currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
-    updateTheme();
-    startTimerHz(15);
-}
-
-ForgeRigAudioProcessorEditor::~ForgeRigAudioProcessorEditor() {
-    stopTimer();
-    setLookAndFeel(nullptr);
-}
-
-void ForgeRigAudioProcessorEditor::updateTheme() {
-    const auto theme = getThemeForModel(currentAmpIndex);
-    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
-    subtitle.setText(theme.tagline, juce::dontSendNotification);
-    subtitle.setColour(juce::Label::textColourId, theme.accent);
-
-    for (size_t i = 0; i < 5; ++i)
-        labels[i].setColour(juce::Label::textColourId, theme.labelText);
-    for (size_t i = 5; i < 10; ++i)
-        labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffe2e8f0));
-
-    for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
-        const bool active = ((int) i == currentAmpIndex);
-        ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
-                                    active ? theme.accent : juce::Colour(0xff1c212b));
-        ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
-                                    active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
-    }
-
-    repaint();
-}
-
-void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
-    if (auto* param = audioprocessor.parameters.getParameter("AMP_MODEL")) {
-        param->beginChangeGesture();
-        param->setValueNotifyingHost(param->convertTo0to1((float) index));
-        param->endChangeGesture();
-    }
-    currentAmpIndex = index;
-    updateTheme();
-}
-
-void ForgeRigAudioProcessorEditor::timerCallback() {
-    const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
-    if (hostModel != currentAmpIndex) {
-        currentAmpIndex = hostModel;
-        updateTheme();
-    }
-}
-
-
-void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, float cy) const {
-    const float r = 6.5f;
-    g.setColour(juce::Colours::black.withAlpha(0.7f));
-    g.fillEllipse(cx - r, cy - r + 1.0f, r * 2.0f, r * 2.0f);
-
-    juce::ColourGradient screwGrad(juce::Colour(0xff64748b), cx - r, cy - r,
-                                   juce::Colour(0xff1e293b), cx + r, cy + r, false);
-    g.setGradientFill(screwGrad);
-    g.fillEllipse(cx - r, cy - r, r * 2.0f, r * 2.0f);
-
-    g.setColour(juce::Colour(0xff0f172a));
-    g.drawLine(cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f, 1.4f);
-    g.drawLine(cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f, 1.4f);
-}
-
-void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds,
-                                                        const AmpTheme& theme) const {
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 3.0f), 10.0f);
-
-    juce::ColourGradient faceGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
-                                  theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
-    g.setGradientFill(faceGrad);
-    g.fillRoundedRectangle(bounds, 10.0f);
-
-    g.setColour(juce::Colours::white.withAlpha(0.03f));
-    for (float y = bounds.getY() + 2.0f; y < bounds.getBottom(); y += 3.0f)
-        g.fillRect(bounds.getX() + 2.0f, y, bounds.getWidth() - 4.0f, 1.0f);
-
-    if (currentAmpIndex == 4) {
-        g.setColour(juce::Colours::white.withAlpha(0.05f));
-        for (float y = bounds.getY() + 12.0f; y < bounds.getBottom() - 8.0f; y += 18.0f) {
-            for (float x = bounds.getX() + 16.0f; x < bounds.getRight() - 16.0f; x += 24.0f) {
-                g.drawLine(x - 4.0f, y - 3.0f, x + 4.0f, y + 3.0f, 1.6f);
-                g.drawLine(x + 8.0f, y + 3.0f, x + 16.0f, y - 3.0f, 1.6f);
-            }
+    knobs.textFromValueFunction = [this](double val) -> juce::String {
+        if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
+            const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
+            const float norm = audioprocessor.parameters.getParameter("CHORUS_RATE")->convertTo0to1((float) val);
+            const int idx = juce::jlimit(0, divs.size() - 1, (int) std::round(norm * (float) (divs.size() - 1)));
+            return divs[idx];
         }
-    }
+        return juce::String(val, 2) + " Hz";
+    };
 
-    g.setColour(juce::Colours::white.withAlpha(0.22f));
-    g.drawRoundedRectangle(bounds.reduced(1.0f), 9.0f, 1.0f);
-    g.setColour(juce::Colour(0xff090b0f));
-    g.drawRoundedRectangle(bounds, 10.0f, 1.8f);
+    knobs.textFromValueFunction = [this](double val) -> juce::String {
+        if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
+            const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
 
-    auto badge = juce::Rectangle<float>(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 230.0f, 22.0f);
-    g.setColour(juce::Colour(0xff0d1015));
-    g.fillRoundedRectangle(badge, 4.0f);
-    g.setColour(theme.accent);
-    g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
-
-    g.setColour(juce::Colours::white);
-    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
-    g.drawText(theme.headName, badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
+const float norm = audioprocessor.parameters.getParameter("DELAY_TIME")->convertTo0to1((float) val);
+const int idx = juce::jlimit(0, divs.size() - 1, (int) std::round(norm * (float) (divs.size() - 1)));
+return divs[idx];
 }
-
-void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds,
-                                                    const AmpTheme& theme) const {
-    g.setColour(juce::Colours::white.withAlpha(0.06f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 10.0f);
-
-    juce::ColourGradient panelGrad(juce::Colour(0xff13171e), bounds.getX(), bounds.getY(),
-                                   juce::Colour(0xff191e27), bounds.getX(), bounds.getBottom(), false);
-    g.setGradientFill(panelGrad);
-    g.fillRoundedRectangle(bounds, 10.0f);
-
-    g.setColour(juce::Colour(0xff090b0f));
-    g.drawRoundedRectangle(bounds, 10.0f, 1.5f);
-
-    auto badge = juce::Rectangle<float>(bounds.getX() + 16.0f, bounds.getY() + 10.0f, 195.0f, 20.0f);
-    g.setColour(juce::Colour(0xff222834));
-    g.fillRoundedRectangle(badge, 4.0f);
-    g.setColour(theme.accent);
-    g.fillRoundedRectangle(badge.getX(), badge.getY(), 4.0f, badge.getHeight(), 1.5f);
-
-    g.setColour(juce::Colour(0xffe2e8f0));
-    g.setFont(juce::Font(juce::FontOptions(10.5f, juce::Font::bold)));
-    g.drawText("STUDIO FX & MODULATION", badge.withTrimmedLeft(10.0f), juce::Justification::centredLeft);
+return juce::String((int) std::round(val)) + " ms";
+};
+currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
+lastSyncState = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
+updateSyncText();
+updateTheme();
+startTimerHz(15);
 }
-
+ForgeRigAudioProcessorEditor::~ForgeRigAudioProcessorEditor() {
+stopTimer();
+setLookAndFeel(nullptr);
+}
+void ForgeRigAudioProcessorEditor::updateSyncText() {
+const bool syncOn = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
+labels.setText(syncOn ? "CH DIV" : "CH RATE", juce::dontSendNotification);
+labels.setText(syncOn ? "DLY DIV" : "DLY TIME", juce::dontSendNotification);
+knobs.updateText();
+knobs.updateText();
+}
+void ForgeRigAudioProcessorEditor::updateTheme() {
+const auto theme = getThemeForModel(currentAmpIndex);
+forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
+subtitle.setText(theme.tagline, juce::dontSendNotification);
+subtitle.setColour(juce::Label::textColourId, theme.accent);
+for (size_t i = 0; i < 5; ++i)
+labels[i].setColour(juce::Label::textColourId, theme.labelText);
+for (size_t i = 5; i < numKnobs; ++i)
+labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffe2e8f0));
+for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
+const bool active = ((int) i == currentAmpIndex);
+ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
+active ? theme.accent : juce::Colour(0xff1c212b));
+ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
+active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
+}
+repaint();
+}
+void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
+if (auto* param = audioprocessor.parameters.getParameter("AMP_MODEL")) {
+param->beginChangeGesture();
+param->setValueNotifyingHost(param->convertTo0to1((float) index));
+param->endChangeGesture();
+}
+currentAmpIndex = index;
+updateTheme();
+}
+void ForgeRigAudioProcessorEditor::timerCallback() {
+const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
+if (hostModel != currentAmpIndex) {
+currentAmpIndex = hostModel;
+updateTheme();
+}
+const bool syncOn = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
+if (syncOn != lastSyncState) {
+lastSyncState = syncOn;
+updateSyncText();
+}
+}
+void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, float cy) const {
+g.setColour(juce::Colour(0xff090b0f));
+g.fillEllipse(cx - 5.5f, cy - 5.5f, 11.0f, 11.0f);
+juce::ColourGradient grad(juce::Colour(0xff64748b), cx - 2.0f, cy - 2.0f,
+juce::Colour(0xff1e293b), cx + 3.0f, cy + 3.0f, false);
+g.setGradientFill(grad);
+g.fillEllipse(cx - 4.2f, cy - 4.2f, 8.4f, 8.4f);
+g.setColour(juce::Colour(0xff0f172a));
+g.drawLine(cx - 2.5f, cy - 1.5f, cx + 2.5f, cy + 1.5f, 1.2f);
+}
+void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle bounds, const AmpTheme& theme) const {
+g.setColour(juce::Colours::black.withAlpha(0.55f));
+g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
+juce::ColourGradient plateGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
+theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
+g.setGradientFill(plateGrad);
+g.fillRoundedRectangle(bounds, 10.0f);
+g.setColour(juce::Colours::white.withAlpha(0.14f));
+g.drawRoundedRectangle(bounds, 10.0f, 1.2f);
+g.setColour(theme.labelText);
+g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+g.drawText(theme.headName, bounds.reduced(18.0f, 10.0f).removeFromTop(20.0f), juce::Justification::centredLeft);
+}
+void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle bounds, const AmpTheme& theme) const {
+g.setColour(juce::Colours::black.withAlpha(0.55f));
+g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
+juce::ColourGradient rackGrad(juce::Colour(0xff181c24), bounds.getX(), bounds.getY(),
+juce::Colour(0xff0d1015), bounds.getX(), bounds.getBottom(), false);
+g.setGradientFill(rackGrad);
+g.fillRoundedRectangle(bounds, 10.0f);
+g.setColour(theme.accent.withAlpha(0.35f));
+g.drawRoundedRectangle(bounds, 10.0f, 1.2f);
+g.setColour(juce::Colour(0xffe2e8f0));
+g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+g.drawText("STUDIO FX RACK", bounds.reduced(18.0f, 9.0f).removeFromTop(18.0f), juce::Justification::centredLeft);
+}
 void ForgeRigAudioProcessorEditor::paint(juce::Graphics& g) {
-    const auto full = getLocalBounds().toFloat();
-    const auto theme = getThemeForModel(currentAmpIndex);
-
-    juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
-                                     theme.chassisBottom, 0.0f, full.getBottom(), false);
-    g.setGradientFill(chassisGrad);
-    g.fillAll();
-
-    g.setColour(juce::Colours::white.withAlpha(0.10f));
-    g.drawRect(full.reduced(0.5f), 1.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.85f));
-    g.drawRect(full.reduced(1.5f), 1.0f);
-
-    g.setColour(juce::Colour(0xff0e1116));
-    g.fillRect(0.0f, 0.0f, full.getWidth(), 80.0f);
-    g.setColour(theme.accent);
-    g.fillRect(0.0f, 79.0f, full.getWidth(), 2.0f);
-
-    const float ledX = full.getWidth() - 40.0f;
-    const float ledY = 40.0f;
-    g.setColour(theme.accent.withAlpha(0.25f));
-    g.fillEllipse(ledX - 15.0f, ledY - 15.0f, 30.0f, 30.0f);
-    g.setColour(theme.accent.withAlpha(0.50f));
-    g.fillEllipse(ledX - 9.0f, ledY - 9.0f, 18.0f, 18.0f);
-    juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
-                                   theme.accent, ledX + 5.0f, ledY + 5.0f, true);
-    g.setGradientFill(jewelGrad);
-    g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
-
-    drawAmpHeadFaceplate(g, juce::Rectangle<float>(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
-    drawFxRackModule(g, juce::Rectangle<float>(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
-
-    drawRackScrew(g, 13.0f, 13.0f);
-    drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
-    drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
-    drawRackScrew(g, full.getWidth() - 13.0f, full.getHeight() - 13.0f);
+const auto full = getLocalBounds().toFloat();
+const auto theme = getThemeForModel(currentAmpIndex);
+juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
+theme.chassisBottom, 0.0f, full.getBottom(), false);
+g.setGradientFill(chassisGrad);
+g.fillAll();
+const float ledX = 294.0f;
+const float ledY = 39.0f;
+g.setColour(theme.accent.withAlpha(0.50f));
+g.fillEllipse(ledX - 9.0f, ledY - 9.0f, 18.0f, 18.0f);
+juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
+theme.accent, ledX + 5.0f, ledY + 5.0f, true);
+g.setGradientFill(jewelGrad);
+g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
+drawAmpHeadFaceplate(g, juce::Rectangle(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
+drawFxRackModule(g, juce::Rectangle(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
+drawRackScrew(g, 13.0f, 13.0f);
+drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
+drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
+drawRackScrew(g, full.getWidth() - 13.0f, full.getHeight() - 13.0f);
 }
-
 void ForgeRigAudioProcessorEditor::resized() {
-    title.setBounds(28, 12, 220, 36);
-    subtitle.setBounds(30, 48, 300, 18);
-
-    const int btnStartX = 345;
-    const int btnW = 86;
-    const int btnGap = 6;
-    for (int i = 0; i < 5; ++i)
-        ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
-
-    boostButton.setBounds(getWidth() - 164, 104, 126, 24);
-
-    const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
-    for (int i = 0; i < 5; ++i) {
-        const int x = ampX0 + i * ampColW;
-        labels[(size_t) i].setBounds(x, 138, ampKnobW, 18);
-        knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
-    }
-
-const int fxX0 = 42, fxColW = 112, fxKnobW = 82, fxKnobH = 98;
-for (int i = 5; i < 10; ++i) {
-    const int x = fxX0 + (i - 5) * fxColW;
-    labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
-    knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
+title.setBounds(28, 12, 220, 36);
+subtitle.setBounds(30, 48, 280, 18);
+const int btnStartX = 314;
+const int btnW = 84;
+const int btnGap = 6;
+for (int i = 0; i < 5; ++i)
+ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
+labels.setBounds(774, 8, 66, 14);
+knobs.setBounds(770, 22, 74, 66);
+boostButton.setBounds(getWidth() - 164, 104, 126, 24);
+syncButton.setBounds(getWidth() - 164, 300, 126, 24);
+const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
+for (int i = 0; i < 5; ++i) {
+const int x = ampX0 + i * ampColW;
+labels[(size_t) i].setBounds(x, 138, ampKnobW, 18);
+knobs[(size_t) i].setBounds(x, 156, ampKnobW, ampKnobH);
+}
+const int fxX0 = 34, fxColW = 99, fxKnobW = 78, fxKnobH = 96;
+for (int i = 5; i < 13; ++i) {
+const int x = fxX0 + (i - 5) * fxColW;
+labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
+knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
 }
 }
-
