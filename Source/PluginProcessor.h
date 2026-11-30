@@ -34,8 +34,12 @@ public:
     using APVTS = juce::AudioProcessorValueTreeState;
     APVTS parameters;
 
+    static const juce::StringArray& getSyncDivisions();
+    static float getDivisionMultiplier(int index);
+
 private:
     double currentSampleRate = 44100.0;
+    double lastHostBpm = 120.0;
     float envelope = 0.0f;
     float gateGainSmoothed = 1.0f;
 
