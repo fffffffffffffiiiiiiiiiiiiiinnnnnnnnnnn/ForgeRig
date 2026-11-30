@@ -249,14 +249,6 @@ void ForgeRigAudioProcessorEditor::timerCallback() {
     }
 }
 
-void ForgeRigAudioProcessorEditor::timerCallback() {
-    const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
-    if (hostModel != currentAmpIndex) {
-        currentAmpIndex = hostModel;
-        updateTheme();
-    }
-}
-
 
 void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, float cy) const {
     const float r = 6.5f;
