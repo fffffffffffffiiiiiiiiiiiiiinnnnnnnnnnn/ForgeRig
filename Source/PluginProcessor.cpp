@@ -4,30 +4,40 @@
 
 const juce::StringArray& ForgeRigAudioProcessor::getSyncDivisions() {
     static const juce::StringArray divs {
-        "1/1", "1/2D", "1/2", "1/4D", "1/4", "1/4T",
-        "1/8D", "1/8", "1/8T", "1/16", "1/16T"
+        "2/1", "1/1", "1/2D", "1/1T", "1/2", "1/4D", "1/2T", "1/4",
+        "1/8D", "1/4T", "1/8", "1/16D", "1/8T", "1/16", "1/32D", "1/16T",
+        "1/32", "1/32T", "1/64"
     };
     return divs;
 }
 
 float ForgeRigAudioProcessor::getDivisionMultiplier(int index) {
     // Multiplier relative to 1 quarter note (1.0f = 1/4 note)
-    static constexpr std::array<float, 11> mults {
-        4.0f,        // 1/1
-        3.0f,        // 1/2D (dotted half)
-        2.0f,        // 1/2
-        1.5f,        // 1/4D (dotted quarter)
-        1.0f,        // 1/4
-        0.6666667f,  // 1/4T (quarter triplet)
-        0.75f,       // 1/8D (dotted eighth)
-        0.5f,        // 1/8
-        0.3333333f,  // 1/8T (eighth triplet)
-        0.25f,       // 1/16
-        0.1666667f   // 1/16T (sixteenth triplet)
+    static constexpr std::array<float, 19> mults {
+        8.0f,                  // 2/1
+        4.0f,                  // 1/1
+        3.0f,                  // 1/2D (dotted half)
+        4.0f * (2.0f / 3.0f),  // 1/1T (whole triplet)
+        2.0f,                  // 1/2
+        1.5f,                  // 1/4D (dotted quarter)
+        2.0f * (2.0f / 3.0f),  // 1/2T (half triplet)
+        1.0f,                  // 1/4
+        0.75f,                 // 1/8D (dotted eighth)
+        1.0f * (2.0f / 3.0f),  // 1/4T (quarter triplet)
+        0.5f,                  // 1/8
+        0.375f,                // 1/16D (dotted sixteenth)
+        0.5f * (2.0f / 3.0f),  // 1/8T (eighth triplet)
+        0.25f,                 // 1/16
+        0.1875f,               // 1/32D (dotted 32nd)
+        0.25f * (2.0f / 3.0f), // 1/16T (16th triplet)
+        0.125f,                // 1/32
+        0.125f * (2.0f / 3.0f),// 1/32T (32nd triplet)
+        0.0625f                // 1/64
     };
-    const size_t idx = (size_t) juce::jlimit(0, (int) mults.size() - 1, index);
-    return mults[idx];
+    const int clamped = juce::jlimit(0, static_cast<int>(mults.size()) - 1, index);
+    return mults.at(static_cast<size_t>(clamped));
 }
+
 
 ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createParameterLayout() {
     APVTS::ParameterLayout p;
