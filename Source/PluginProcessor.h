@@ -1,9 +1,38 @@
 #pragma once
+
 #include <JuceHeader.h>
 #include <array>
-#include <vector>
 
-class ForgeRigAudioProcessor : public juce::AudioProcessor {
+struct SyncDivision {
+    const char* label;
+    double quarterNoteMultiplier; // 1.0 = 1/4 note
+};
+
+inline constexpr std::array<SyncDivision, 19> kSyncDivisions = {{
+    { "1/64",   0.0625 },
+    { "1/32T",  0.125 * (2.0 / 3.0) },
+    { "1/32",   0.125 },
+    { "1/16T",  0.25 * (2.0 / 3.0) },
+    { "1/32D",  0.125 * 1.5 },
+    { "1/16",   0.25 },
+    { "1/8T",   0.5 * (2.0 / 3.0) },
+    { "1/16D",  0.25 * 1.5 },
+    { "1/8",    0.5 },
+    { "1/4T",   1.0 * (2.0 / 3.0) },
+    { "1/8D",   0.5 * 1.5 },
+    { "1/4",    1.0 },
+    { "1/2T",   2.0 * (2.0 / 3.0) },
+    { "1/4D",   1.0 * 1.5 },
+    { "1/2",    2.0 },
+    { "1/1T",   4.0 * (2.0 / 3.0) },
+    { "1/2D",   2.0 * 1.5 },
+    { "1/1",    4.0 },
+    { "2/1",    8.0 }
+}};
+
+class ForgeRigAudioProcessor : public juce::AudioProcessor
+{
+
 public:
     ForgeRigAudioProcessor();
     ~ForgeRigAudioProcessor() override = default;
