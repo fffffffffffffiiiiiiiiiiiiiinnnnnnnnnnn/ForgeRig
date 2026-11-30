@@ -206,7 +206,7 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
             audioprocessor.parameters, ids[i], s);
     }
 
-   knobs.textFromValueFunction = [this](double val) -> juce::String {
+   knobs.at(8).textFromValueFunction = [this](double val) -> juce::String {
         if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
             const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
             const float norm = audioprocessor.parameters.getParameter("CHORUS_RATE")->convertTo0to1((float) val);
@@ -216,7 +216,7 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
         return juce::String(val, 2) + " Hz";
     };
 
-   knobs.textFromValueFunction = [this](double val) -> juce::String {
+   knobs.at(10).textFromValueFunction = [this](double val) -> juce::String {
         if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
             const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
 
@@ -238,10 +238,10 @@ setLookAndFeel(nullptr);
 }
 void ForgeRigAudioProcessorEditor::updateSyncText() {
 const bool syncOn = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
-labels.setText(syncOn ? "CH DIV" : "CH RATE", juce::dontSendNotification);
-labels.setText(syncOn ? "DLY DIV" : "DLY TIME", juce::dontSendNotification);
-knobs.updateText();
-knobs.updateText();
+labels.at(8).setText(syncOn ? "CH DIV" : "CH RATE", juce::dontSendNotification);
+labels.at(10).setText(syncOn ? "DLY DIV" : "DLY TIME", juce::dontSendNotification);
+knobs.at(8).updateText();
+knobs.at(10).updateText();
 }
 void ForgeRigAudioProcessorEditor::updateTheme() {
 const auto theme = getThemeForModel(currentAmpIndex);
