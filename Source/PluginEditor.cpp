@@ -294,26 +294,26 @@ g.drawLine(cx - 2.5f, cy - 1.5f, cx + 2.5f, cy + 1.5f, 1.2f);
 }
 void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const {
 g.setColour(juce::Colours::black.withAlpha(0.55f));
-g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
+g.fillRoundedRectangle(bounds.toFloat().translated(0.0f, 4.0f), 10.0f);
 juce::ColourGradient plateGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
 theme.faceplateBottom, bounds.getX(), bounds.getBottom(), false);
 g.setGradientFill(plateGrad);
-g.fillRoundedRectangle(bounds, 10.0f);
+g.fillRoundedRectangle(bounds.toFloat(), 10.0f);
 g.setColour(juce::Colours::white.withAlpha(0.14f));
-g.drawRoundedRectangle(bounds, 10.0f, 1.2f);
+g.drawRoundedRectangle(bounds.toFloat(), 10.0f, 1.2f);
 g.setColour(theme.labelText);
 g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
 g.drawText(theme.headName, bounds.reduced(18.0f, 10.0f).removeFromTop(20.0f), juce::Justification::centredLeft);
 }
 void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const {
 g.setColour(juce::Colours::black.withAlpha(0.55f));
-g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
+g.fillRoundedRectangle(bounds.toFloat().translated(0.0f, 4.0f), 10.0f);
 juce::ColourGradient rackGrad(juce::Colour(0xff181c24), bounds.getX(), bounds.getY(),
 juce::Colour(0xff0d1015), bounds.getX(), bounds.getBottom(), false);
 g.setGradientFill(rackGrad);
-g.fillRoundedRectangle(bounds, 10.0f);
+g.fillRoundedRectangle(bounds.toFloat(), 10.0f);
 g.setColour(theme.accent.withAlpha(0.35f));
-g.drawRoundedRectangle(bounds, 10.0f, 1.2f);
+g.drawRoundedRectangle(bounds.toFloat(), 10.0f, 1.2f);
 g.setColour(juce::Colour(0xffe2e8f0));
 g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
 g.drawText("STUDIO FX RACK", bounds.reduced(18.0f, 9.0f).removeFromTop(18.0f), juce::Justification::centredLeft);
@@ -348,8 +348,8 @@ const int btnW = 84;
 const int btnGap = 6;
 for (int i = 0; i < 5; ++i)
 ampHeadButtons[(size_t) i].setBounds(btnStartX + i * (btnW + btnGap), 24, btnW, 30);
-labels.setBounds(774, 8, 66, 14);
-knobs.setBounds(770, 22, 74, 66);
+labels[13].setBounds(774, 8, 66, 14);
+knobs[13].setBounds(770, 22, 74, 66);
 boostButton.setBounds(getWidth() - 164, 104, 126, 24);
 syncButton.setBounds(getWidth() - 164, 300, 126, 24);
 const int ampX0 = 56, ampColW = 156, ampKnobW = 92, ampKnobH = 104;
