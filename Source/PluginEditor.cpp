@@ -292,7 +292,7 @@ g.fillEllipse(cx - 4.2f, cy - 4.2f, 8.4f, 8.4f);
 g.setColour(juce::Colour(0xff0f172a));
 g.drawLine(cx - 2.5f, cy - 1.5f, cx + 2.5f, cy + 1.5f, 1.2f);
 }
-void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle bounds, const AmpTheme& theme) const {
+void ForgeRigAudioProcessorEditor::drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const {
 g.setColour(juce::Colours::black.withAlpha(0.55f));
 g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
 juce::ColourGradient plateGrad(theme.faceplateTop, bounds.getX(), bounds.getY(),
@@ -305,7 +305,7 @@ g.setColour(theme.labelText);
 g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
 g.drawText(theme.headName, bounds.reduced(18.0f, 10.0f).removeFromTop(20.0f), juce::Justification::centredLeft);
 }
-void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle bounds, const AmpTheme& theme) const {
+void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const {
 g.setColour(juce::Colours::black.withAlpha(0.55f));
 g.fillRoundedRectangle(bounds.translated(0.0f, 4.0f), 10.0f);
 juce::ColourGradient rackGrad(juce::Colour(0xff181c24), bounds.getX(), bounds.getY(),
@@ -333,8 +333,8 @@ juce::ColourGradient jewelGrad(juce::Colours::white, ledX - 2.0f, ledY - 2.0f,
 theme.accent, ledX + 5.0f, ledY + 5.0f, true);
 g.setGradientFill(jewelGrad);
 g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
-drawAmpHeadFaceplate(g, juce::Rectangle(22.0f, 94.0f, full.getWidth() - 44.0f, 184.0f), theme);
-drawFxRackModule(g, juce::Rectangle(22.0f, 294.0f, full.getWidth() - 44.0f, 178.0f), theme);
+drawAmpHeadFaceplate(g, juce::Rectangle<int>(22, 94, static_cast<int>(full.getWidth()) - 44, 184), theme);
+drawFxRackModule(g, juce::Rectangle<int>(22, 294, static_cast<int>(full.getWidth()) - 44, 178), theme);
 drawRackScrew(g, 13.0f, 13.0f);
 drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
 drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
