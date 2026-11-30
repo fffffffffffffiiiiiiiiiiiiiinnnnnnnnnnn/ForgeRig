@@ -336,7 +336,7 @@ const float g1 = 1.0f + drive * stage1Scale;
 const float g1Norm = std::tanh(g1);
 const float g2 = 1.0f + drive * stage2Scale;
 const float g2Norm = std::tanh(g2);
-juce::dsp::AudioBlock block(buffer);
+juce::dsp::AudioBlock<float> block(buffer);
 auto osBlock = oversampling.processSamplesUp(block);
 const int osSamples = (int) osBlock.getNumSamples();
 const int osChannels = juce::jmin(2, (int) osBlock.getNumChannels());
@@ -445,11 +445,11 @@ return new ForgeRigAudioProcessorEditor(*this);
 }
 void ForgeRigAudioProcessor::getStateInformation(juce::MemoryBlock& dest) {
 auto state = parameters.copyState();
-std::unique_ptrjuce::XmlElement xml(state.createXml());
+std::unique_ptr<juce::XmlElement> xml(state.createXml());
 copyXmlToBinary(*xml, dest);
 }
 void ForgeRigAudioProcessor::setStateInformation(const void* data, int size) {
-std::unique_ptrjuce::XmlElement xml(getXmlFromBinary(data, size));
+std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
 if (xml && xml->hasTagName(parameters.state.getType()))
 parameters.replaceState(juce::ValueTree::fromXml(*xml));
 }
