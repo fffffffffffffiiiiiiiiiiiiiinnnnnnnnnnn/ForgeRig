@@ -44,7 +44,7 @@ public:
 private:
     void timerCallback() override;
     void selectAmpModel(int index);
-    void updateTheme() 
+    void updateTheme(); 
     AmpTheme getThemeForModel(int index) const;
 
     ForgeRigAudioProcessor& audioprocessor;
