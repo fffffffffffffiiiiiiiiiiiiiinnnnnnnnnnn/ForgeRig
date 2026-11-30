@@ -200,17 +200,24 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     }
 
     currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
-            const auto theme = getThemeForModel(currentAmpIndex);
-    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
-    subtitle.setText(theme.tagline, juce::dontSendNotification);
-    subtitle.setColour(juce::Label::textColourId, theme.accent);
-
+    updateTheme();
     startTimerHz(15);
 }
 
 ForgeRigAudioProcessorEditor::~ForgeRigAudioProcessorEditor() {
     stopTimer();
     setLookAndFeel(nullptr);
+}
+
+void ForgeRigAudioProcessorEditor::updateTheme() {
+    const auto theme = getThemeForModel(currentAmpIndex);
+    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
+    subtitle.setText(theme.tagline, juce::dontSendNotification);
+    subtitle.setColour(juce::Label::textColourId, theme.accent);
+
+    // PASTE LINES 319, 322, 328, 330 (and their surrounding loop if any) RIGHT HERE:
+
+    repaint();
 }
 
 void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
@@ -220,16 +227,17 @@ void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
         param->endChangeGesture();
     }
     currentAmpIndex = index;
-    repaint();
+    updateTheme();
 }
 
 void ForgeRigAudioProcessorEditor::timerCallback() {
     const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
     if (hostModel != currentAmpIndex) {
         currentAmpIndex = hostModel;
-        repaint();
+        updateTheme();
     }
 }
+
 
 void ForgeRigAudioProcessorEditor::drawRackScrew(juce::Graphics& g, float cx, float cy) const {
     const float r = 6.5f;
