@@ -80,8 +80,8 @@ private:
     };
 
     void drawRackScrew(juce::Graphics& g, float cx, float cy) const;
-    void drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds, const AmpTheme& theme) const;
-    void drawFxRackModule(juce::Graphics& g, juce::Rectangle<float> bounds, const AmpTheme& theme) const;
+    void drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const;
+    void drawFxRackModule(juce::Graphics& g, juce::Rectangle<int> bounds, const AmpTheme& theme) const;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ForgeRigAudioProcessorEditor)
 };
