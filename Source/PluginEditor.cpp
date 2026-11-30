@@ -199,7 +199,7 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
             audioprocessor.parameters, ids[i], s);
     }
 
-    currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
+        currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
     updateTheme();
     startTimerHz(15);
 }
@@ -215,7 +215,18 @@ void ForgeRigAudioProcessorEditor::updateTheme() {
     subtitle.setText(theme.tagline, juce::dontSendNotification);
     subtitle.setColour(juce::Label::textColourId, theme.accent);
 
-    // PASTE LINES 319, 322, 328, 330 (and their surrounding loop if any) RIGHT HERE:
+    for (size_t i = 0; i < 5; ++i)
+        labels[i].setColour(juce::Label::textColourId, theme.labelText);
+    for (size_t i = 5; i < 10; ++i)
+        labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffe2e8f0));
+
+    for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
+        const bool active = ((int) i == currentAmpIndex);
+        ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
+                                    active ? theme.accent : juce::Colour(0xff1c212b));
+        ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
+                                    active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
+    }
 
     repaint();
 }
@@ -228,6 +239,14 @@ void ForgeRigAudioProcessorEditor::selectAmpModel(int index) {
     }
     currentAmpIndex = index;
     updateTheme();
+}
+
+void ForgeRigAudioProcessorEditor::timerCallback() {
+    const int hostModel = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
+    if (hostModel != currentAmpIndex) {
+        currentAmpIndex = hostModel;
+        updateTheme();
+    }
 }
 
 void ForgeRigAudioProcessorEditor::timerCallback() {
@@ -321,22 +340,6 @@ void ForgeRigAudioProcessorEditor::drawFxRackModule(juce::Graphics& g, juce::Rec
 void ForgeRigAudioProcessorEditor::paint(juce::Graphics& g) {
     const auto full = getLocalBounds().toFloat();
     const auto theme = getThemeForModel(currentAmpIndex);
-
-    forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
-    subtitle.setText(theme.tagline, juce::dontSendNotification);
-
-    for (size_t i = 0; i < 5; ++i)
-        labels[i].setColour(juce::Label::textColourId, theme.labelText);
-    for (size_t i = 5; i < 12; ++i)
-       
-
-    for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
-        const bool active = ((int) i == currentAmpIndex);
-     
-                                    active ? theme.accent : juce::Colour(0xff1c212b));
-
-                                    active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
-    }
 
     juce::ColourGradient chassisGrad(theme.chassisTop, 0.0f, 0.0f,
                                      theme.chassisBottom, 0.0f, full.getBottom(), false);
