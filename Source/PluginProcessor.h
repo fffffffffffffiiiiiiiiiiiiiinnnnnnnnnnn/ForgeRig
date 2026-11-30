@@ -20,7 +20,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 3.0; }
+    double getTailLengthSeconds() const override { return 4.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -37,6 +37,9 @@ public:
 private:
     double currentSampleRate = 44100.0;
     float envelope = 0.0f;
+    float gateGainSmoothed = 1.0f;
+
+    juce::dsp::Oversampling<float> oversampling { 2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true };
 
     std::array<float, 2> preHpState { 0.0f, 0.0f };
     std::array<float, 2> interStageHp { 0.0f, 0.0f };
@@ -53,13 +56,21 @@ private:
     std::array<float, 2> cabResBp { 0.0f, 0.0f };
     std::array<float, 2> cabResLp { 0.0f, 0.0f };
 
+    std::array<std::vector<float>, 2> chorusBuf;
+    int chorusWritePos = 0;
+    float chorusPhase = 0.0f;
+
     std::array<std::vector<float>, 2> delayBuf;
     int delayWritePos = 0;
-    float chorusPhase = 0.0f;
     std::array<float, 2> delayFeedbackLp { 0.0f, 0.0f };
+
+    juce::SmoothedValue<float> smoothedDelaySamples;
+    juce::SmoothedValue<float> smoothedLevel;
+    juce::SmoothedValue<float> smoothedWet;
 
     juce::Reverb reverb;
 
+    static float readInterpolated(const std::vector<float>& buf, int writePos, float delaySamples);
     static APVTS::ParameterLayout createParameterLayout();
     float read(const juce::String& id) const;
 
