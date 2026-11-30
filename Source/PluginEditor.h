@@ -44,26 +44,40 @@ public:
 private:
     void timerCallback() override;
     void selectAmpModel(int index);
-    void updateTheme(); 
+    void updateTheme();
+    void updateSyncText();
     AmpTheme getThemeForModel(int index) const;
 
     ForgeRigAudioProcessor& audioprocessor;
     ForgeLookAndFeel forgeLookAndFeel;
 
     int currentAmpIndex = 1;
+    bool lastSyncState = false;
     juce::Label title, subtitle;
 
     std::array<juce::TextButton, 5> ampHeadButtons;
     juce::ToggleButton boostButton;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> boostAttachment;
 
-    std::array<juce::Slider, 10> knobs;
-    std::array<juce::Label, 10> labels;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 10> attachments;
+    juce::ToggleButton syncButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttachment;
+
+    static constexpr size_t numKnobs = 14;
+    std::array<juce::Slider, numKnobs> knobs;
+    std::array<juce::Label, numKnobs> labels;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, numKnobs> attachments;
 
     const std::array<const char*, 5> ampShortNames { "FENDER", "JCM800", "SOLDANO", "ORANGE", "MESA" };
-    const std::array<const char*, 10> ids { "GAIN", "BASS", "MID", "TREBLE", "LEVEL", "GATE", "CHORUS", "DELAY", "REVERB", "MIX" };
-    const std::array<const char*, 10> names { "DRIVE", "BASS", "MIDS", "TREBLE", "MASTER", "GATE", "CHORUS", "DELAY", "REVERB", "WET" };
+    const std::array<const char*, numKnobs> ids {
+        "GAIN", "BASS", "MID", "TREBLE", "LEVEL",
+        "GATE", "CHORUS", "CHORUS_RATE", "DELAY", "DELAY_TIME", "DELAY_FDBK", "REVERB", "REVERB_LEN",
+        "MIX"
+    };
+    const std::array<const char*, numKnobs> names {
+        "DRIVE", "BASS", "MIDS", "TREBLE", "MASTER",
+        "GATE", "CHORUS", "CH RATE", "DELAY", "DLY TIME", "DLY FDBK", "REVERB", "REV LEN",
+        "WET MIX"
+    };
 
     void drawRackScrew(juce::Graphics& g, float cx, float cy) const;
     void drawAmpHeadFaceplate(juce::Graphics& g, juce::Rectangle<float> bounds, const AmpTheme& theme) const;
