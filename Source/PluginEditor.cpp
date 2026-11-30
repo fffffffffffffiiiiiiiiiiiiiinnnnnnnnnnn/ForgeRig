@@ -316,18 +316,17 @@ void ForgeRigAudioProcessorEditor::paint(juce::Graphics& g) {
 
     forgeLookAndFeel.setAccentColour(theme.accent, theme.knobCapTop, theme.knobCapBottom);
     subtitle.setText(theme.tagline, juce::dontSendNotification);
-    subtitle.setColour(juce::Label::textColourId, theme.accent);
 
     for (size_t i = 0; i < 5; ++i)
         labels[i].setColour(juce::Label::textColourId, theme.labelText);
     for (size_t i = 5; i < 12; ++i)
-        labels[i].setColour(juce::Label::textColourId, juce::Colour(0xffcdd4df));
+       
 
     for (size_t i = 0; i < ampHeadButtons.size(); ++i) {
         const bool active = ((int) i == currentAmpIndex);
-        ampHeadButtons[i].setColour(juce::TextButton::buttonColourId,
+     
                                     active ? theme.accent : juce::Colour(0xff1c212b));
-        ampHeadButtons[i].setColour(juce::TextButton::textColourOffId,
+
                                     active ? juce::Colour(0xff090b0f) : juce::Colour(0xffcbd5e1));
     }
 
