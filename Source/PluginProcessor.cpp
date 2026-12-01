@@ -424,7 +424,7 @@ const float dlyLfo = std::sin(delayModPhase);
         for (size_t chIdx = 0; chIdx < 2; ++chIdx) {
             const float samp = (chIdx == 0) ? targetSamplesL : targetSamplesR;
             const float raw = readInterpolated(delayBuf.at(chIdx), delayWritePos, samp);
-            delayFeedbackHp.at(chIdx) += dlyLoAlpha * (raw - delayFeedbackHp.at(chIdx]);
+            delayFeedbackHp.at(chIdx) += dlyLoAlpha * (raw - delayFeedbackHp.at(chIdx);
             const float hpOut = raw - delayFeedbackHp.at(chIdx);
             delayFeedbackLp.at(chIdx) += dlyHiAlpha * (hpOut - delayFeedbackLp.at(chIdx));
             dlyFilteredEcho.at(chIdx) = delayFeedbackLp.at(chIdx);
