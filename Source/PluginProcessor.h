@@ -96,6 +96,9 @@ private:
     std::array<std::vector<float>, 2> delayBuf;
     int delayWritePos = 0;
     std::array<float, 2> delayFeedbackLp { 0.0f, 0.0f };
+    std::array<float, 2> delayFeedbackHp { 0.0f, 0.0f };
+    float delayModPhase = 0.0f;
+                                                
 
     juce::SmoothedValue<float> smoothedDelaySamples;
     juce::SmoothedValue<float> smoothedLevel;
@@ -103,7 +106,7 @@ private:
 
     juce::Reverb reverb;
 
-    static float readInterpolated(const std::vector<float>& buf, int writePos, float delaySamples);
+    static float readInterpolated(...)
     static APVTS::ParameterLayout createParameterLayout();
     float read(const juce::String& id) const;
 
