@@ -161,7 +161,7 @@ AmpTheme ForgeRigAudioProcessorEditor::getThemeForModel(int index) const {
 ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcessor& p)
     : AudioProcessorEditor(&p), audioprocessor(p) {
     setLookAndFeel(&forgeLookAndFeel);
-    setSize(860, 495);
+    setSize(860, 612);
 
     title.setText("FORGERIG", juce::dontSendNotification);
     title.setFont(juce::Font(juce::FontOptions(30.0f, juce::Font::bold)));
@@ -189,6 +189,11 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
     addAndMakeVisible(syncButton);
     syncAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         audioprocessor.parameters, "FX_SYNC", syncButton);
+            pingPongButton.setButtonText("PING PONG");
+    addAndMakeVisible(pingPongButton);
+    pingPongAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+        audioprocessor.parameters, "DLY_PINGPONG", pingPongButton);
+
 
     for (size_t i = 0; i < numKnobs; ++i) {
         auto& s = knobs[i];
@@ -206,7 +211,7 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
             audioprocessor.parameters, ids[i], s);
     }
 
-   knobs.at(8).textFromValueFunction = [this](double val) -> juce::String {
+    knobs.at(7).textFromValueFunction = [this](double val) -> juce::String {
         if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
             const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
             const float norm = audioprocessor.parameters.getParameter("CHORUS_RATE")->convertTo0to1((float) val);
@@ -216,16 +221,30 @@ ForgeRigAudioProcessorEditor::ForgeRigAudioProcessorEditor(ForgeRigAudioProcesso
         return juce::String(val, 2) + " Hz";
     };
 
-   knobs.at(10).textFromValueFunction = [this](double val) -> juce::String {
+    knobs.at(9).textFromValueFunction = [this](double val) -> juce::String {
         if (audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f) {
             const auto& divs = ForgeRigAudioProcessor::getSyncDivisions();
+            const float norm = audioprocessor.parameters.getParameter("DELAY_TIME")->convertTo0to1((float) val);
+            const int idx = juce::jlimit(0, divs.size() - 1, (int) std::round(norm * (float) (divs.size() - 1)));
+            return divs[idx];
+        }
+        return juce::String((int) std::round(val)) + " ms";
+    };
 
-const float norm = audioprocessor.parameters.getParameter("DELAY_TIME")->convertTo0to1((float) val);
-const int idx = juce::jlimit(0, divs.size() - 1, (int) std::round(norm * (float) (divs.size() - 1)));
-return divs[idx];
-}
-return juce::String((int) std::round(val)) + " ms";
-};
+    knobs.at(14).textFromValueFunction = [](double val) -> juce::String {
+        return juce::String((int) std::round(val)) + " Hz";
+    };
+    knobs.at(15).textFromValueFunction = [](double val) -> juce::String {
+        return val >= 1000.0 ? juce::String(val / 1000.0, 1) + " kHz" : juce::String((int) std::round(val)) + " Hz";
+    };
+    knobs.at(16).textFromValueFunction = [](double val) -> juce::String {
+        return juce::String((int) std::round(val)) + "%";
+    };
+    knobs.at(17).textFromValueFunction = [](double val) -> juce::String {
+        const int v = (int) std::round(val);
+        return (v > 0 ? "+" : "") + juce::String(v) + "%";
+    };
+
 currentAmpIndex = (int) std::round(audioprocessor.parameters.getRawParameterValue("AMP_MODEL")->load());
 lastSyncState = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
 updateSyncText();
@@ -238,10 +257,10 @@ setLookAndFeel(nullptr);
 }
 void ForgeRigAudioProcessorEditor::updateSyncText() {
 const bool syncOn = audioprocessor.parameters.getRawParameterValue("FX_SYNC")->load() > 0.5f;
-labels.at(8).setText(syncOn ? "CH DIV" : "CH RATE", juce::dontSendNotification);
-labels.at(10).setText(syncOn ? "DLY DIV" : "DLY TIME", juce::dontSendNotification);
-knobs.at(8).updateText();
-knobs.at(10).updateText();
+labels.at(7).setText(syncOn ? "CH DIV" : "CH RATE", juce::dontSendNotification);
+labels.at(9).setText(syncOn ? "DLY DIV" : "DLY TIME", juce::dontSendNotification);
+knobs.at(7).updateText();
+knobs.at(9).updateText();
 }
 void ForgeRigAudioProcessorEditor::updateTheme() {
 const auto theme = getThemeForModel(currentAmpIndex);
@@ -334,7 +353,7 @@ theme.accent, ledX + 5.0f, ledY + 5.0f, true);
 g.setGradientFill(jewelGrad);
 g.fillEllipse(ledX - 6.0f, ledY - 6.0f, 12.0f, 12.0f);
 drawAmpHeadFaceplate(g, juce::Rectangle<int>(22, 94, static_cast<int>(full.getWidth()) - 44, 184), theme);
-drawFxRackModule(g, juce::Rectangle<int>(22, 294, static_cast<int>(full.getWidth()) - 44, 178), theme);
+drawFxRackModule(g, juce::Rectangle<int>(22, 294, static_cast<int>(full.getWidth()) - 44, 268), theme);
 drawRackScrew(g, 13.0f, 13.0f);
 drawRackScrew(g, full.getWidth() - 13.0f, 13.0f);
 drawRackScrew(g, 13.0f, full.getHeight() - 13.0f);
@@ -363,5 +382,18 @@ for (int i = 5; i < 13; ++i) {
 const int x = fxX0 + (i - 5) * fxColW;
 labels[(size_t) i].setBounds(x, 328, fxKnobW, 18);
 knobs[(size_t) i].setBounds(x, 346, fxKnobW, fxKnobH);
+const int row2LabelY = 448;
+    const int row2KnobY  = 466;
+    const int row2StartX = 44;
+    const int row2ColW   = 92;
+
+    for (size_t k = 0; k < 4; ++k) {
+        const size_t idx = 14 + k;
+        const int x = row2StartX + (int) k * row2ColW;
+        labels.at(idx).setBounds(x, row2LabelY, fxKnobW, 18);
+        knobs.at(idx).setBounds(x, row2KnobY, fxKnobW, fxKnobH);
+    }
+
+    pingPongButton.setBounds(getWidth() - 164, row2KnobY + 34, 126, 24);
 }
 }
