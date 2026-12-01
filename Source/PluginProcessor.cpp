@@ -57,6 +57,10 @@ ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createPar
 
     p.add(std::make_unique<juce::AudioParameterBool>(
         juce::ParameterID { "FX_SYNC", 1 }, "Tempo Sync", false));
+   
+    p.add(std::make_unique<juce::AudioParameterBool>(
+    juce::ParameterID { "DLY_PINGPONG", 1 }, "Ping Pong", false));
+
 
     auto add = [&p](const char* id, const char* name, float min, float max, float def, float skew = 1.0f) {
         juce::NormalisableRange<float> range(min, max);
@@ -73,6 +77,10 @@ ForgeRigAudioProcessor::APVTS::ParameterLayout ForgeRigAudioProcessor::createPar
 
     add("GATE", "Gate", 0.0f, 1.0f, 0.05f);
     add("CHORUS", "Chorus", 0.0f, 1.0f, 0.0f);
+    add("DLY_LOCUT", "Delay Low Cut", 20.0f, 1000.0f, 80.0f, 0.4f);
+    add("DLY_HICUT", "Delay High Cut", 1000.0f, 18000.0f, 6500.0f, 0.4f);
+    add("DLY_MOD", "Delay Mod", 0.0f, 100.0f, 15.0f);
+    add("DLY_OFFSET", "Delay Offset", -50.0f, 50.0f, 0.0f);
     add("CHORUS_RATE", "Chorus Rate", 0.1f, 5.0f, 0.75f, 0.6f);
     add("DELAY", "Delay", 0.0f, 1.0f, 0.0f);
     add("DELAY_TIME", "Delay Time", 50.0f, 1500.0f, 360.0f, 0.6f);
@@ -139,6 +147,9 @@ void ForgeRigAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
         cabResBp[ch] = 0.0f;
         cabResLp[ch] = 0.0f;
         delayFeedbackLp[ch] = 0.0f;
+        delayFeedbackHp[ch] = 0.0f;
+        delayModPhase = 0.0f;
+
     }
 
     delayWritePos = 0;
@@ -203,6 +214,12 @@ void ForgeRigAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const float delayAmt = read("DELAY");
     const float delayRaw = read("DELAY_TIME");
     const float delayFdbk = read("DELAY_FDBK");
+    const float delayLoCut  = read("DLY_LOCUT");
+    const float delayHiCut  = read("DLY_HICUT");
+    const float delayMod    = read("DLY_MOD") * 0.01f;
+    const float delayOffset = read("DLY_OFFSET") * 0.01f;
+    const bool  delayPingPong = read("DLY_PINGPONG") > 0.5f;
+
     const float reverbAmt = read("REVERB");
     const float reverbLen = read("REVERB_LEN");
 
@@ -378,7 +395,11 @@ const int delayLen = (int) delayBuf.size();
 const int chorusLen = (int) chorusBuf.size();
 smoothedDelaySamples.setTargetValue((effectiveDelayMs * 0.001f) * sr);
 const float lfoInc = (2.0f * 3.14159265f * effectiveChorusHz) / sr;
-const float dlyDampAlpha = juce::jlimit(0.05f, 0.8f, (2.0f * 3.14159265f * 3000.0f) / sr);
+const int delayBufLen = (int) delayBuf[0].size();
+const float dlyLoAlpha = juce::jlimit(0.001f, 0.9f, (2.0f * 3.14159265f * delayLoCut) / sr);
+const float dlyHiAlpha = juce::jlimit(0.001f, 0.95f, (2.0f * 3.14159265f * delayHiCut) / sr);
+const float dlyModInc  = (2.0f * 3.14159265f * 1.6f) / sr;
+
 for (int n = 0; n < samples; ++n) {
 const float curDelaySamples = smoothedDelaySamples.getNextValue();
 const float curLevel = smoothedLevel.getNextValue();
@@ -388,6 +409,28 @@ if (chorusPhase > 6.2831853f)
 chorusPhase -= 6.2831853f;
 const float chorusDelayL = sr * (0.013f + 0.005f * std::sin(chorusPhase));
 const float chorusDelayR = sr * (0.013f + 0.005f * std::cos(chorusPhase));
+const float dlyLfo = std::sin(delayModPhase);
+    delayModPhase += dlyModInc;
+    if (delayModPhase >= 6.2831853f)
+        delayModPhase -= 6.2831853f;
+
+    const float modSamples = dlyLfo * (delayMod * 0.0035f * sr);
+    const float maxSamp = (float) (delayBufLen - 3);
+    const float targetSamplesL = juce::jlimit(1.0f, maxSamp, curDelaySamples + modSamples);
+    const float targetSamplesR = juce::jlimit(1.0f, maxSamp, curDelaySamples * (1.0f + delayOffset) - modSamples);
+
+    std::array<float, 2> dlyFilteredEcho { 0.0f, 0.0f };
+    if (delayBufLen > 2) {
+        for (size_t chIdx = 0; chIdx < 2; ++chIdx) {
+            const float samp = (chIdx == 0) ? targetSamplesL : targetSamplesR;
+            const float raw = readInterpolated(delayBuf.at(chIdx), delayWritePos, samp);
+            delayFeedbackHp.at(chIdx) += dlyLoAlpha * (raw - delayFeedbackHp.at(chIdx]);
+            const float hpOut = raw - delayFeedbackHp.at(chIdx);
+            delayFeedbackLp.at(chIdx) += dlyHiAlpha * (hpOut - delayFeedbackLp.at(chIdx));
+            dlyFilteredEcho.at(chIdx) = delayFeedbackLp.at(chIdx);
+        }
+    }
+
 for (int ch = 0; ch < channels; ++ch) {
 const size_t c = (size_t) ch;
 const float dry = dryBuffer.getSample(ch, n);
@@ -417,12 +460,16 @@ const float cDelay = (ch == 0) ? chorusDelayL : chorusDelayR;
 const float chorusTap = readInterpolated(chorusBuf[c], chorusWritePos, cDelay);
 x = x * (1.0f - chorusAmt * 0.30f) + chorusTap * (chorusAmt * 0.50f);
 }
-if (delayLen > 2) {
-const float rawEcho = readInterpolated(delayBuf[c], delayWritePos, curDelaySamples);
-delayFeedbackLp[c] += dlyDampAlpha * (rawEcho - delayFeedbackLp[c]);
-delayBuf[c][(size_t) delayWritePos] = x + delayFeedbackLp[c] * delayFdbk;
-x += delayFeedbackLp[c] * delayAmt * 0.60f;
-}
+    if (delayBufLen > 2) {
+        const float fbSignal = delayPingPong
+            ? dlyFilteredEcho.at(1 - c) * delayFdbk
+            : dlyFilteredEcho.at(c) * delayFdbk;
+
+        const float writeIn = (delayPingPong && c == 1) ? 0.0f : x;
+        delayBuf.at(c).at((size_t) delayWritePos) = writeIn + fbSignal;
+        x += dlyFilteredEcho.at(c) * delayAmt * 0.60f;
+    }
+
 x = std::tanh(x * outputTrim) * curLevel;
 float out = dry * (1.0f - curWet) + x * curWet;
 if (! std::isfinite(out))
