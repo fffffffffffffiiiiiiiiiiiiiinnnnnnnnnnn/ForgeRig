@@ -61,8 +61,11 @@ private:
 
     juce::ToggleButton syncButton;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttachment;
+    juce::ToggleButton pingPongButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> pingPongAttachment;
 
-    static constexpr size_t numKnobs = 14;
+
+    static constexpr size_t numKnobs = 18;
     std::array<juce::Slider, numKnobs> knobs;
     std::array<juce::Label, numKnobs> labels;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, numKnobs> attachments;
@@ -70,13 +73,13 @@ private:
     const std::array<const char*, 5> ampShortNames { "FENDER", "JCM800", "SOLDANO", "ORANGE", "MESA" };
     const std::array<const char*, numKnobs> ids {
         "GAIN", "BASS", "MID", "TREBLE", "LEVEL",
-        "GATE", "CHORUS", "CHORUS_RATE", "DELAY", "DELAY_TIME", "DELAY_FDBK", "REVERB", "REVERB_LEN",
-        "MIX"
+        "GATE", "CHORUS", "CHORUS_RATE", "DELAY", "DELAY_TIME", "DELAY_FDBK", "REVERB", "REV_SIZE",
+        "MIX", "DLY_LOCUT", "DLY_HICUT", "DLY_MOD", "DLY_OFFSET"
     };
     const std::array<const char*, numKnobs> names {
         "DRIVE", "BASS", "MIDS", "TREBLE", "MASTER",
         "GATE", "CHORUS", "CH RATE", "DELAY", "DLY TIME", "DLY FDBK", "REVERB", "REV LEN",
-        "WET MIX"
+        "WET MIX", "LO CUT", "HI CUT", "MOD", "OFFSET"
     };
 
     void drawRackScrew(juce::Graphics& g, float cx, float cy) const;
