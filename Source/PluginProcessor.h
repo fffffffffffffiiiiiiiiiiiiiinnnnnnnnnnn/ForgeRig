@@ -104,9 +104,9 @@ private:
     juce::SmoothedValue<float> smoothedLevel;
     juce::SmoothedValue<float> smoothedWet;
 
+                                                
     juce::Reverb reverb;
-
-    static float readInterpolated(...)
+    static float readInterpolated(const std::vector<float>& buf, int writePos, float delaySamples);
     static APVTS::ParameterLayout createParameterLayout();
     float read(const juce::String& id) const;
 
